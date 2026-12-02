@@ -8,16 +8,23 @@
  */
 package com.cinemax.cinemax.domain.schedule;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
 
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface JadwalRepository extends JpaRepository<Jadwal, Long> {
+
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT j FROM Jadwal j WHERE j.id = :id")
+        Optional<Jadwal> findByIdForUpdate(@Param("id") Long id);
 
         List<Jadwal> findByWaktuMulaiBetweenOrderByWaktuMulaiAsc(LocalDateTime start, LocalDateTime end);
 

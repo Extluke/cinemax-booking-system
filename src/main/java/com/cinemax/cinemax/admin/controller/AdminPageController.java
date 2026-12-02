@@ -126,7 +126,7 @@ public class AdminPageController {
         if (totalPendapatan == null)
             totalPendapatan = 0.0;
 
-        long tiketTerverifikasi = tiketRepository.countByStatus(Tiket.StatusTiket.VALID);
+        long tiketTerverifikasi = tiketRepository.countVerifiedPaidTickets();
         long permintaanRefund = refundRepository.countByStatus(Refund.StatusRefund.PENDING);
 
         // Ambil 5 transaksi terbaru
@@ -1230,6 +1230,9 @@ public class AdminPageController {
         }
         if (configUpdate.getPaymentClientKey() != null && !configUpdate.getPaymentClientKey().equals("********")) {
             config.setPaymentClientKey(configUpdate.getPaymentClientKey());
+        }
+        if (configUpdate.getPaymentSignatureSecretKey() != null && !configUpdate.getPaymentSignatureSecretKey().equals("********")) {
+            config.setPaymentSignatureSecretKey(configUpdate.getPaymentSignatureSecretKey());
         }
 
         config.setTaxRate(configUpdate.getTaxRate());

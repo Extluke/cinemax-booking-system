@@ -16,26 +16,33 @@
       <main class="content">
         <div class="page-head">
           <div>
-            <h1>Data Transaksi & Riwayat Pembayaran</h1>
+            <h1>Data Transaksi &amp; Riwayat Pembayaran</h1>
             <p class="muted">Pantau status transaksi payment, bukti pembayaran, dan proses permohonan refund.</p>
           </div>
-          <button class="btn btn-secondary" onclick="window.print()">Export Riwayat CSV</button>
+          <a class="btn btn-secondary"
+             th:href="@{/admin/manajemen-transaksi/export(search=${currentSearch}, status=${currentStatus}, tanggal=${currentTanggal})}">
+            Export Riwayat CSV
+          </a>
         </div>
 
         <div th:if="${param.refundRequested}" class="alert alert-success">Pengajuan refund tercatat dan menunggu persetujuan admin.</div>
         <div th:if="${param.error}" class="alert alert-danger">Pengajuan refund tidak dapat dibuat. Periksa status transaksi dan syarat refund.</div>
 
-        <div class="filters">
-          <input class="input" type="search" placeholder="Cari No. Order / Pelanggan...">
-          <select class="select">
-            <option>Semua Status</option>
-            <option>Success (Berhasil)</option>
-            <option>Pending (Menunggu)</option>
-            <option>Refund (Dikembalikan)</option>
-            <option>Expired / Batal</option>
+        <form class="filters" method="get" th:action="@{/admin/manajemen-transaksi}">
+          <input class="input" type="search" name="search" th:value="${currentSearch}" placeholder="Cari No. Order / Nama / Email...">
+          <select class="select" name="status">
+            <option value="" th:selected="${currentStatus == null || currentStatus == ''}">Semua Status</option>
+            <option value="SUCCESS" th:selected="${currentStatus == 'SUCCESS'}">Success (Berhasil)</option>
+            <option value="PENDING" th:selected="${currentStatus == 'PENDING'}">Pending (Menunggu)</option>
+            <option value="REFUND" th:selected="${currentStatus == 'REFUND'}">Refund (Dikembalikan)</option>
+            <option value="EXPIRED" th:selected="${currentStatus == 'EXPIRED'}">Expired (Kedaluwarsa)</option>
+            <option value="CANCELLED" th:selected="${currentStatus == 'CANCELLED'}">Cancelled (Dibatalkan)</option>
           </select>
-          <input class="input" type="date" value="2026-09-19" style="max-width:180px">
-        </div>
+          <input class="input" type="date" name="tanggal" th:value="${currentTanggal}" style="max-width:180px">
+          <button type="submit" class="btn btn-primary">Filter</button>
+          <a th:if="${(currentSearch != null && !currentSearch.isEmpty()) || (currentStatus != null && !currentStatus.isEmpty()) || (currentTanggal != null && !currentTanggal.isEmpty())}"
+             class="btn btn-secondary" href="/admin/manajemen-transaksi">Reset</a>
+        </form>
 
         <section class="card table-wrap">
           <table>
@@ -43,31 +50,37 @@
               <tr>
                 <th>No. Pesanan</th>
                 <th>Nama Pelanggan</th>
+                <th>Metode</th>
                 <th>Total Nominal</th>
                 <th>Status Pembayaran</th>
-                <th>Tanggal & Waktu</th>
+                <th>Tanggal &amp; Waktu</th>
                 <th class="right">Aksi</th>
               </tr>
             </thead>
             <tbody>
               <tr th:if="${#lists.isEmpty(transaksis)}">
-                <td colspan="6" style="text-align:center; padding:20px; color:#6b7280;">Belum ada data transaksi.</td>
+                <td colspan="7" style="text-align:center; padding:20px; color:#6b7280;">Belum ada data transaksi.</td>
               </tr>
               <tr th:each="trx : ${transaksis}">
                 <td class="mono" th:text="${trx.nomorPesanan}">ORD-9C2A-18F4</td>
-                <td><strong th:text="${trx.pelanggan.namaLengkap}">Rina Wijaya</strong></td>
+                <td><strong th:text="${trx.pelanggan != null ? trx.pelanggan.namaLengkap : '-'}">Rina Wijaya</strong></td>
+                <td th:text="${trx.paymentType != null && !trx.paymentType.isEmpty() ? #strings.toUpperCase(trx.paymentType) : '-'}">-</td>
                 <td><strong th:text="${'Rp' + #numbers.formatDecimal(trx.totalHarga, 0, 'COMMA', 0, 'POINT')}">Rp140.000</strong></td>
                 <td>
                   <span class="badge badge-success" th:if="${trx.status.name() == 'SUCCESS'}">Success</span>
                   <span class="badge badge-warning" th:if="${trx.status.name() == 'PENDING'}">Pending</span>
                   <span class="badge badge-danger" th:if="${trx.status.name() == 'REFUND'}">Refund</span>
+                  <span class="badge badge-danger" th:if="${trx.status.name() == 'EXPIRED'}">Expired</span>
+                  <span class="badge badge-danger" th:if="${trx.status.name() == 'CANCELLED'}">Cancelled</span>
 
                   <span class="badge badge-warning" th:if="${trx.refundStatus.name() == 'PENDING_REFUND'}" style="margin-left: 5px;">Refund Pending</span>
+                  <span class="badge badge-warning" th:if="${trx.refundStatus.name() == 'APPROVED_REFUND'}" style="margin-left: 5px;">Refund Approved</span>
                   <span class="badge badge-danger" th:if="${trx.refundStatus.name() == 'REFUNDED'}" style="margin-left: 5px;">Refunded</span>
                 </td>
-                <td th:text="${#temporals.format(trx.tanggalTransaksi, 'dd MMM yyyy HH:mm')}">19 Sep 2026 10:32</td>
+                <td th:text="${trx.tanggalTransaksi != null ? #temporals.format(trx.tanggalTransaksi, 'dd MMM yyyy HH:mm') : '-'}">19 Sep 2026 10:32</td>
                 <td class="right" style="display: flex; gap: 5px; justify-content: flex-end;">
-                  <a class="btn btn-secondary" style="padding:5px 12px;font-size:12px" href="#">Detail</a>
+                  <a class="btn btn-secondary" style="padding:5px 12px;font-size:12px"
+                     th:href="@{/admin/transaksi/{id}(id=${trx.id})}">Detail</a>
                   <button type="button" class="btn btn-danger" style="padding:5px 12px;font-size:12px; cursor: pointer;"
                           th:if="${trx.status.name() == 'SUCCESS' and (trx.refundStatus.name() == 'NONE' or trx.refundStatus.name() == 'REJECTED')}"
                           th:attr="onclick=|openRefundModal('${trx.id}', '${trx.nomorPesanan}')|">Ajukan Refund</button>
@@ -113,4 +126,3 @@
   </div>
 </body>
 </html>
-

@@ -22,11 +22,13 @@ public class Tiket {
     private Double harga;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 30)
     private StatusTiket status;
 
     public enum StatusTiket {
         VALID,
-        REFUNDED
+        REFUNDED,
+        CANCELLED
     }
 
     public Long getId() { return id; }

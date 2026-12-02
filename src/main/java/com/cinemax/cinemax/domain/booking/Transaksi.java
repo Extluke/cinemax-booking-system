@@ -9,7 +9,10 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "transaksis")
+@Table(name = "transaksis", indexes = {
+        @Index(name = "idx_transaksis_status_expiry", columnList = "status, payment_expiry"),
+        @Index(name = "idx_transaksis_provider_order_id", columnList = "provider_order_id")
+})
 public class Transaksi {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,12 +29,15 @@ public class Transaksi {
     private Double totalHarga;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 30)
     private StatusTransaksi status;
 
     public enum StatusTransaksi {
         PENDING,
         SUCCESS,
-        REFUND
+        REFUND,
+        EXPIRED,
+        CANCELLED
     }
 
     @Enumerated(EnumType.STRING)
@@ -52,6 +58,24 @@ public class Transaksi {
 
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean otpVerified = false;
+
+    @Column(nullable = true, length = 255)
+    private String snapToken;
+
+    @Column(nullable = true, length = 100)
+    private String providerOrderId;
+
+    @Column(nullable = true)
+    private LocalDateTime paymentExpiry;
+
+    @Column(nullable = true, length = 50)
+    private String paymentType;
+
+    @Column(nullable = true, length = 100)
+    private String providerTransactionId;
+
+    @Column(nullable = false, columnDefinition = "int default 0")
+    private int snapAttempt = 0;
 
     public enum RefundStatus {
         NONE,
@@ -91,4 +115,22 @@ public class Transaksi {
     public boolean isOtpVerified() { return otpVerified; }
     public boolean getOtpVerified() { return otpVerified; }
     public void setOtpVerified(boolean otpVerified) { this.otpVerified = otpVerified; }
+
+    public String getSnapToken() { return snapToken; }
+    public void setSnapToken(String snapToken) { this.snapToken = snapToken; }
+
+    public String getProviderOrderId() { return providerOrderId; }
+    public void setProviderOrderId(String providerOrderId) { this.providerOrderId = providerOrderId; }
+
+    public LocalDateTime getPaymentExpiry() { return paymentExpiry; }
+    public void setPaymentExpiry(LocalDateTime paymentExpiry) { this.paymentExpiry = paymentExpiry; }
+
+    public String getPaymentType() { return paymentType; }
+    public void setPaymentType(String paymentType) { this.paymentType = paymentType; }
+
+    public String getProviderTransactionId() { return providerTransactionId; }
+    public void setProviderTransactionId(String providerTransactionId) { this.providerTransactionId = providerTransactionId; }
+
+    public int getSnapAttempt() { return snapAttempt; }
+    public void setSnapAttempt(int snapAttempt) { this.snapAttempt = snapAttempt; }
 }

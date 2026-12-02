@@ -38,6 +38,10 @@ public interface TiketRepository extends JpaRepository<Tiket, Long> {
         // Menghitung total tiket berstatus VALID (Verifikasi)
         long countByStatus(Tiket.StatusTiket status);
 
+        // Menghitung total tiket berstatus VALID yang transaksinya sudah lunas (SUCCESS)
+        @Query("SELECT COUNT(t) FROM Tiket t WHERE t.status = 'VALID' AND t.transaksi.status = 'SUCCESS'")
+        long countVerifiedPaidTickets();
+
         /**
          * Menghitung tiket sukses suatu studio dalam rentang hari yang sama dengan
          * metrik dashboard.

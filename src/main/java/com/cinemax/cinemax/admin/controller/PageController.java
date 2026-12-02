@@ -65,6 +65,7 @@ public class PageController {
     private final com.cinemax.cinemax.domain.user.UserRepository userRepository;
     private final com.cinemax.cinemax.domain.booking.RefundRepository refundRepository;
     private final BioskopConfigRepository configRepository;
+    private final com.cinemax.cinemax.api.service.PaymentService paymentService;
 
     /**
      * Membuat controller dengan seluruh dependency pembacaan konten publik.
@@ -81,7 +82,8 @@ public class PageController {
             com.cinemax.cinemax.domain.booking.TransaksiRepository transaksiRepository,
             com.cinemax.cinemax.domain.user.UserRepository userRepository,
             com.cinemax.cinemax.domain.booking.RefundRepository refundRepository,
-            BioskopConfigRepository configRepository) {
+            BioskopConfigRepository configRepository,
+            com.cinemax.cinemax.api.service.PaymentService paymentService) {
         this.filmRepository = filmRepository;
         this.genreRepository = genreRepository;
         this.jadwalRepository = jadwalRepository;
@@ -92,6 +94,7 @@ public class PageController {
         this.userRepository = userRepository;
         this.refundRepository = refundRepository;
         this.configRepository = configRepository;
+        this.paymentService = paymentService;
     }
 
     /**
@@ -257,6 +260,12 @@ public class PageController {
         Jadwal jadwal = jadwalRepository.findById(jadwalId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jadwal tidak ditemukan."));
 
+        if (jadwal.getStatus() != Jadwal.StatusJadwal.AKTIF
+                || jadwal.getWaktuMulai() == null
+                || !jadwal.getWaktuMulai().isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Jadwal tayang tidak tersedia.");
+        }
+
         List<com.cinemax.cinemax.domain.schedule.Kursi> semuaKursi = kursiRepository
                 .findByStudioId(jadwal.getStudio().getId());
         List<com.cinemax.cinemax.domain.booking.Tiket> tiketTerjual = tiketRepository.findByJadwalIdAndStatus(jadwalId,
@@ -342,16 +351,14 @@ public class PageController {
                         include = true;
                     }
                 } else if ("selesai".equals(tab)) {
-                    if (tx.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.REFUND ||
-                            tx.getRefundStatus() == com.cinemax.cinemax.domain.booking.Transaksi.RefundStatus.PENDING_REFUND
-                            ||
-                            tx.getRefundStatus() == com.cinemax.cinemax.domain.booking.Transaksi.RefundStatus.APPROVED_REFUND
-                            ||
-                            tx.getRefundStatus() == com.cinemax.cinemax.domain.booking.Transaksi.RefundStatus.REFUNDED
-                            ||
-                            tx.getRefundStatus() == com.cinemax.cinemax.domain.booking.Transaksi.RefundStatus.REJECTED
-                            ||
-                            (tx.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.SUCCESS
+                    if (tx.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.REFUND
+                            || tx.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.EXPIRED
+                            || tx.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.CANCELLED
+                            || tx.getRefundStatus() == com.cinemax.cinemax.domain.booking.Transaksi.RefundStatus.PENDING_REFUND
+                            || tx.getRefundStatus() == com.cinemax.cinemax.domain.booking.Transaksi.RefundStatus.APPROVED_REFUND
+                            || tx.getRefundStatus() == com.cinemax.cinemax.domain.booking.Transaksi.RefundStatus.REFUNDED
+                            || tx.getRefundStatus() == com.cinemax.cinemax.domain.booking.Transaksi.RefundStatus.REJECTED
+                            || (tx.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.SUCCESS
                                     && isPast)) {
                         include = true;
                     }
@@ -382,6 +389,15 @@ public class PageController {
                 .getAuthentication().getName();
         if (!transaksi.getPelanggan().getEmail().equals(currentUserEmail)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak berhak melihat tiket ini.");
+        }
+
+        // Guard E-Tiket: transaksi PENDING diarahkan ke faktur; EXPIRED/CANCELLED tidak dapat membuka E-Tiket
+        if (transaksi.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.PENDING) {
+            return "redirect:/faktur?transaksiId=" + transaksiId;
+        }
+        if (transaksi.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.EXPIRED
+                || transaksi.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.CANCELLED) {
+            return "redirect:/daftar-tiket?tab=selesai";
         }
 
         BioskopConfig config = configRepository.findById("SINGLETON").orElseGet(BioskopConfig::new);
@@ -471,10 +487,14 @@ public class PageController {
 
     @GetMapping("/detail-transaksi")
     public String detailTransaksi() {
-        return "detail_transaksi";
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_SUPER_ADMIN".equals(a.getAuthority()));
+        return isAdmin ? "redirect:/admin/manajemen-transaksi" : "redirect:/daftar-tiket";
     }
 
     @GetMapping("/faktur")
+    @Transactional(readOnly = false)
     public String fakturPesanan(
             @RequestParam Long transaksiId,
             @RequestParam(required = false) String token,
@@ -489,6 +509,13 @@ public class PageController {
             }
         }
 
+        // Periksa batas waktu pembayaran secara langsung saat faktur dibuka
+        paymentService.expireIfOverdue(transaksi);
+
+        if (transaksi.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.SUCCESS) {
+            return "redirect:/detail-tiket?transaksiId=" + transaksiId;
+        }
+
         java.util.List<com.cinemax.cinemax.domain.booking.Tiket> tiketList = tiketRepository
                 .findByTransaksiId(transaksiId);
 
@@ -498,15 +525,27 @@ public class PageController {
 
         Jadwal jadwal = tiketList.get(0).getJadwal();
 
-        // Token Snap hanya boleh diserahkan jika transaksi sudah terverifikasi OTP
-        if (!transaksi.isOtpVerified()) {
-            token = null;
+        // Token Snap hanya boleh diserahkan jika transaksi masih PENDING dan sudah terverifikasi OTP
+        String resolvedToken = null;
+        if (transaksi.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.PENDING
+                && transaksi.isOtpVerified()) {
+            resolvedToken = (transaksi.getSnapToken() != null && !transaksi.getSnapToken().isBlank())
+                    ? transaksi.getSnapToken()
+                    : token;
+        }
+
+        long remainingSeconds = 0L;
+        if (transaksi.getStatus() == com.cinemax.cinemax.domain.booking.Transaksi.StatusTransaksi.PENDING
+                && transaksi.getPaymentExpiry() != null) {
+            remainingSeconds = Math.max(0L,
+                    java.time.Duration.between(LocalDateTime.now(), transaksi.getPaymentExpiry()).getSeconds());
         }
 
         model.addAttribute("transaksi", transaksi);
         model.addAttribute("tiketList", tiketList);
         model.addAttribute("jadwal", jadwal);
-        model.addAttribute("token", token);
+        model.addAttribute("token", resolvedToken);
+        model.addAttribute("remainingSeconds", remainingSeconds);
 
         return "faktur_pesanan";
     }

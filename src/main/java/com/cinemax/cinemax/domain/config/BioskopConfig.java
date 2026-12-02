@@ -54,6 +54,7 @@ public class BioskopConfig {
     private boolean isProduction = false;
     private String paymentServerKey = "";
     private String paymentClientKey = "";
+    private String paymentSignatureSecretKey = "";
 
     // Biaya & Pajak
     private double taxRate = 11.0;
@@ -213,6 +214,9 @@ public class BioskopConfig {
 
     public String getPaymentClientKey() { return paymentClientKey; }
     public void setPaymentClientKey(String paymentClientKey) { this.paymentClientKey = paymentClientKey; }
+
+    public String getPaymentSignatureSecretKey() { return paymentSignatureSecretKey; }
+    public void setPaymentSignatureSecretKey(String paymentSignatureSecretKey) { this.paymentSignatureSecretKey = paymentSignatureSecretKey; }
 
     public double getTaxRate() { return taxRate; }
     public void setTaxRate(double taxRate) { this.taxRate = taxRate; }

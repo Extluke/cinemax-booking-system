@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Detail Transaksi ' + ${transaksi.nomorPesanan} + ' | Admin Cineplex'">Detail Transaksi | Admin Cineplex</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="admin-shell">
+    <div th:replace="~{admin/fragments/sidebar :: sidebar('transaksi')}"></div>
+
+    <div class="main">
+      <div th:replace="~{admin/fragments/topbar :: topbar('Keuangan / Transaksi', 'Rincian Transaksi')}"></div>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <p class="muted">Transaksi / Rincian Pesanan</p>
+            <h1 class="mono" style="font-size:clamp(1.25rem, 2.5vw, 1.75rem)" th:text="${transaksi.nomorPesanan}">ORDER-XXXX</h1>
+          </div>
+          <div class="toolbar">
+            <span class="badge badge-success" th:if="${transaksi.status.name() == 'SUCCESS'}" style="font-size:13px;padding:6px 12px">Lunas (Success)</span>
+            <span class="badge badge-warning" th:if="${transaksi.status.name() == 'PENDING'}" style="font-size:13px;padding:6px 12px">Menunggu Pembayaran</span>
+            <span class="badge badge-danger" th:if="${transaksi.status.name() == 'REFUND'}" style="font-size:13px;padding:6px 12px">Refund</span>
+            <span class="badge badge-danger" th:if="${transaksi.status.name() == 'EXPIRED'}" style="font-size:13px;padding:6px 12px">Kedaluwarsa</span>
+            <span class="badge badge-danger" th:if="${transaksi.status.name() == 'CANCELLED'}" style="font-size:13px;padding:6px 12px">Dibatalkan</span>
+            <a class="btn btn-secondary" href="/admin/manajemen-transaksi">← Kembali ke Transaksi</a>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="align-items:start">
+          <!-- Info Pesanan -->
+          <section class="card">
+            <h3>Informasi Tiket &amp; Pertunjukan</h3>
+            <hr>
+            <div class="stat-list">
+              <div>
+                <span>Nama Pembeli</span>
+                <strong th:text="${transaksi.pelanggan != null ? transaksi.pelanggan.namaLengkap : '-'}">Pelanggan</strong>
+              </div>
+              <div>
+                <span>Email Terdaftar</span>
+                <span th:text="${transaksi.pelanggan != null ? transaksi.pelanggan.email : '-'}">email@example.com</span>
+              </div>
+              <div>
+                <span>Judul Film</span>
+                <strong th:text="${jadwal != null && jadwal.film != null ? jadwal.film.judul : '-'}">-</strong>
+              </div>
+              <div>
+                <span>Jadwal Penayangan</span>
+                <strong th:text="${jadwal != null && jadwal.waktuMulai != null ? #temporals.format(jadwal.waktuMulai, 'dd MMM yyyy · HH:mm') + ' WIB' : '-'}">-</strong>
+              </div>
+              <div>
+                <span>Studio Bioskop</span>
+                <strong th:text="${jadwal != null && jadwal.studio != null ? jadwal.studio.nama + (jadwal.studio.tipe != null ? ' (' + jadwal.studio.tipe.nama + ')' : '') : '-'}">-</strong>
+              </div>
+              <div>
+                <span>Kursi Dipilih</span>
+                <strong style="color:var(--color-primary)" th:text="${!#lists.isEmpty(tiketList) ? #strings.listJoin(tiketList.![nomorKursi], ', ') + ' (' + #lists.size(tiketList) + ' Tiket)' : '-'}">-</strong>
+              </div>
+              <div style="font-size:15px;padding-top:10px">
+                <strong>Total Nominal</strong>
+                <strong style="font-size:18px" th:text="${'Rp' + #numbers.formatDecimal(transaksi.totalHarga, 0, 'COMMA', 0, 'POINT')}">Rp0</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- Info Gateway & Refund -->
+          <section class="card">
+            <h3>Detail Gateway Pembayaran</h3>
+            <hr>
+            <div class="stat-list">
+              <div>
+                <span>Status OTP</span>
+                <strong th:text="${transaksi.otpVerified ? 'Terverifikasi' : 'Belum Terverifikasi'}">-</strong>
+              </div>
+              <div>
+                <span>Metode Bayar</span>
+                <strong th:text="${transaksi.paymentType != null && !transaksi.paymentType.isEmpty() ? #strings.toUpperCase(transaksi.paymentType) : 'Belum Dipilih'}">-</strong>
+              </div>
+              <div>
+                <span>Provider Order ID</span>
+                <span class="mono" th:text="${transaksi.providerOrderId != null && !transaksi.providerOrderId.isEmpty() ? transaksi.providerOrderId : '-'}">-</span>
+              </div>
+              <div>
+                <span>Provider Transaction ID</span>
+                <span class="mono" th:text="${transaksi.providerTransactionId != null && !transaksi.providerTransactionId.isEmpty() ? transaksi.providerTransactionId : '-'}">-</span>
+              </div>
+              <div>
+                <span>Waktu Transaksi</span>
+                <strong th:text="${transaksi.tanggalTransaksi != null ? #temporals.format(transaksi.tanggalTransaksi, 'dd MMM yyyy · HH:mm:ss') + ' WIB' : '-'}">-</strong>
+              </div>
+              <div th:if="${transaksi.paymentExpiry != null}">
+                <span>Batas Pembayaran</span>
+                <span th:text="${#temporals.format(transaksi.paymentExpiry, 'dd MMM yyyy · HH:mm:ss') + ' WIB'}">-</span>
+              </div>
+              <div>
+                <span>Status Refund</span>
+                <strong th:text="${transaksi.refundStatus.name()}">NONE</strong>
+              </div>
+            </div>
+
+            <div th:if="${refund != null}" style="margin-top:14px;padding:12px;border-radius:6px;background:rgba(250,173,20,0.08);border:1px solid rgba(250,173,20,0.4);">
+              <strong>Riwayat Pengajuan Refund Terakhir</strong>
+              <p style="margin:6px 0 0;font-size:13px;">Status: <strong th:text="${refund.status.name()}">PENDING</strong></p>
+              <p style="margin:4px 0 0;font-size:13px;">Alasan: <span th:text="${refund.alasan}">-</span></p>
+              <p style="margin:4px 0 0;font-size:13px;">Rekening: <span th:text="${refund.namaPemilikRekening + ' - ' + refund.nomorRekening}">-</span></p>
+            </div>
+
+            <hr>
+            <div class="toolbar" style="margin-top:14px">
+              <button class="btn btn-danger" type="button"
+                      th:if="${transaksi.status.name() == 'SUCCESS' and (transaksi.refundStatus.name() == 'NONE' or transaksi.refundStatus.name() == 'REJECTED')}"
+                      onclick="document.getElementById('detailRefundModal').style.display='flex'">Ajukan Refund</button>
+              <button class="btn btn-secondary" type="button" onclick="window.print()">Cetak Resi</button>
+            </div>
+          </section>
+        </div>
+
+        <div id="detailRefundModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center;">
+          <div class="card" style="padding:20px; width:min(500px, calc(100% - 32px));">
+            <h3>Ajukan Refund</h3>
+            <p>Order: <strong th:text="${transaksi.nomorPesanan}">ORDER-XXXX</strong></p>
+            <form th:action="@{/admin/transaksi/ajukan-refund}" method="post">
+              <input type="hidden" name="transaksiId" th:value="${transaksi.id}">
+              <label style="display:block; margin:10px 0 5px;">Alasan Refund</label>
+              <textarea name="alasan" class="input" maxlength="2000" required placeholder="Tuliskan alasan pengajuan refund"></textarea>
+              <label style="display:block; margin:10px 0 5px;">Nama pemilik rekening / e-wallet</label>
+              <input name="namaPemilikRekening" class="input" maxlength="120" required>
+              <label style="display:block; margin:10px 0 5px;">Nomor rekening / e-wallet</label>
+              <input name="nomorRekening" class="input" maxlength="100" pattern="[A-Za-z0-9 .-]{4,100}" required>
+              <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('detailRefundModal').style.display='none'">Batal</button>
+                <button type="submit" class="btn btn-danger">Ajukan Refund</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

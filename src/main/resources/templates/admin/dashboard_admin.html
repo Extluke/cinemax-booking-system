@@ -136,6 +136,8 @@
                     <span th:if="${tr.status.name() == 'SUCCESS'}" class="badge badge-success">Success</span>
                     <span th:if="${tr.status.name() == 'PENDING'}" class="badge badge-warning">Pending</span>
                     <span th:if="${tr.status.name() == 'REFUND'}" class="badge badge-danger">Refund</span>
+                    <span th:if="${tr.status.name() == 'EXPIRED'}" class="badge badge-danger">Expired</span>
+                    <span th:if="${tr.status.name() == 'CANCELLED'}" class="badge badge-danger">Cancelled</span>
                   </td>
                   <td><a class="btn btn-ghost" style="padding:4px 8px;font-size:12px"
                       href="/admin/manajemen-transaksi">Detail</a></td>

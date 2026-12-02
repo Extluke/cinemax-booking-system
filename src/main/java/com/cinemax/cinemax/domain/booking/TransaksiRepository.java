@@ -1,19 +1,28 @@
 package com.cinemax.cinemax.domain.booking;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
-public interface TransaksiRepository extends JpaRepository<Transaksi, Long> {
+public interface TransaksiRepository extends JpaRepository<Transaksi, Long>, JpaSpecificationExecutor<Transaksi> {
     
     // Mengambil 5 transaksi terbaru
     List<Transaksi> findTop5ByOrderByTanggalTransaksiDesc();
 
     // Mengambil semua transaksi dari pengguna tertentu
     List<Transaksi> findByPelangganOrderByTanggalTransaksiDesc(com.cinemax.cinemax.domain.user.User pelanggan);
+
+    // Lookup berdasarkan providerOrderId (Midtrans order_id)
+    Optional<Transaksi> findByProviderOrderId(String providerOrderId);
+
+    // Lookup transaksi PENDING yang sudah melewati batas waktu pembayaran
+    List<Transaksi> findByStatusAndPaymentExpiryBefore(Transaksi.StatusTransaksi status, LocalDateTime cutoff);
 
     // Menghitung total pendapatan (hanya status SUCCESS)
     @Query("SELECT SUM(t.totalHarga) FROM Transaksi t WHERE t.status = 'SUCCESS'")

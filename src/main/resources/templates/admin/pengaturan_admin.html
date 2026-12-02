@@ -236,6 +236,11 @@
                     <label>Server Key</label>
                     <input class="input" type="password" id="paymentServerKey" name="paymentServerKey" th:value="${config.paymentServerKey != null and !config.paymentServerKey.isEmpty() ? '********' : ''}" placeholder="SB-Mid-server-...">
                 </div>
+                <div class="field" style="margin-top:10px">
+                    <label>Signature Secret Key (Webhook Midtrans)</label>
+                    <input class="input" type="password" id="paymentSignatureSecretKey" name="paymentSignatureSecretKey" th:value="${config.paymentSignatureSecretKey != null and !config.paymentSignatureSecretKey.isEmpty() ? '********' : ''}" placeholder="Opsional — ambil dari Midtrans Settings > Access Keys">
+                    <small class="muted" style="font-size: 11.5px; display: block; margin-top: 4px;">Digunakan untuk memverifikasi tanda tangan SHA-512 webhook Midtrans. Jika dikosongkan, sistem akan memakai Server Key + verifikasi API status.</small>
+                </div>
             </section>
 
             <!-- Biaya & Transaksi -->

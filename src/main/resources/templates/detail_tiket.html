@@ -11,12 +11,12 @@
     <a class="brand" href="/"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
     <div class="toolbar">
       <a class="btn btn-secondary" href="/daftar-tiket">← Daftar Tiket</a>
-      <button class="btn btn-primary" onclick="window.print()" th:if="${transaksi.refundStatus.name() == 'NONE' || transaksi.refundStatus.name() == 'REJECTED'}">🖨️ Cetak Tiket</button>
+      <button class="btn btn-primary" onclick="window.print()" th:if="${transaksi.status.name() == 'SUCCESS' && (transaksi.refundStatus.name() == 'NONE' || transaksi.refundStatus.name() == 'REJECTED')}">🖨️ Cetak Tiket</button>
     </div>
   </header>
 
   <main class="user-content">
-    <section class="ticket" role="region" aria-label="Tiket Nonton Bioskop" th:if="${transaksi.refundStatus.name() == 'NONE' || transaksi.refundStatus.name() == 'REJECTED'}">
+    <section class="ticket" role="region" aria-label="Tiket Nonton Bioskop" th:if="${transaksi.status.name() == 'SUCCESS' && (transaksi.refundStatus.name() == 'NONE' || transaksi.refundStatus.name() == 'REJECTED')}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start">
         <div class="brand"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></div>
         <span class="badge" th:classappend="${transaksi.status.name() == 'SUCCESS'} ? 'badge-success' : 'badge-warning'" style="margin-top:4px" th:text="${transaksi.status.name()}">LUNAS</span>

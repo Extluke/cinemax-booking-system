@@ -56,10 +56,10 @@
       <span class="legend-item"><i class="swatch" style="background:var(--color-primary)"></i> Dipilih</span>
     </div>
     <div>
-      <span class="warning-box">⏱ 09:59</span>
+      <span class="warning-box" th:text="'Maks. ' + (${appConfig != null && appConfig.maxTicketsPerTransaction > 0 ? appConfig.maxTicketsPerTransaction : 10}) + ' tiket/transaksi'">Maks. 10 tiket/transaksi</span>
       <div style="text-align:right">
         <span class="muted" style="font-size:11px;display:block">Total Pembayaran</span>
-        <strong>Rp70.000</strong>
+        <strong>Rp0</strong>
       </div>
       <a class="btn btn-primary" href="/faktur">Lanjut Checkout →</a>
     </div>

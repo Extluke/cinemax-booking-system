@@ -10,7 +10,7 @@
 </head>
 <body class="user-shell">
   <header class="user-header">
-    <a class="brand" href="/"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+    <a class="brand" href="/"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
     <div style="text-align:center">
       <strong>Checkout Tiket</strong>
     </div>
@@ -18,13 +18,23 @@
   </header>
 
   <main class="user-content">
-    <div class="notice" style="max-width:680px;margin:0 auto 20px">
-      <strong>⏱ Selesaikan pembayaran dalam 14:59</strong><br>
-      <small>Pesanan akan dibatalkan otomatis oleh sistem jika batas waktu habis.</small>
+    <!-- Notice Countdown (hanya untuk PENDING) -->
+    <div class="notice" id="payment-countdown-notice" style="max-width:680px;margin:0 auto 20px"
+         th:if="${transaksi.status.name() == 'PENDING'}">
+      <strong>⏱ Selesaikan pembayaran dalam <span id="payment-countdown-timer">15:00</span></strong><br>
+      <small>Pesanan akan dibatalkan otomatis oleh sistem jika batas waktu habis dan kursi akan dilepaskan.</small>
     </div>
 
-    <!-- Kartu Verifikasi OTP Transaksi -->
-    <section class="card" id="otp-section" style="max-width:680px;margin:0 auto 20px">
+    <!-- Notice Status Non-PENDING (EXPIRED / CANCELLED / REFUND) -->
+    <div class="notice" style="max-width:680px;margin:0 auto 20px;border-color:#ff4d4f;background:rgba(255,77,79,0.08);"
+         th:if="${transaksi.status.name() != 'PENDING'}">
+      <strong th:text="${transaksi.status.name() == 'EXPIRED' ? 'Pesanan Ini Telah Kedaluwarsa' : (transaksi.status.name() == 'CANCELLED' ? 'Pesanan Ini Telah Dibatalkan' : 'Status Pesanan: ' + transaksi.status.name())}">Pesanan Tidak Aktif</strong><br>
+      <small>Kursi dari pesanan ini telah dilepaskan. Silakan pilih kursi kembali untuk membuat pesanan baru.</small>
+    </div>
+
+    <!-- Kartu Verifikasi OTP Transaksi (hanya tampil saat PENDING) -->
+    <section class="card" id="otp-section" style="max-width:680px;margin:0 auto 20px"
+             th:if="${transaksi.status.name() == 'PENDING'}">
       <div class="page-head" style="margin-bottom:14px">
         <div>
           <h2 style="font-size:18px;margin:0 0 4px;">Verifikasi OTP Transaksi</h2>
@@ -76,8 +86,12 @@
           <h1>Ringkasan Pesanan</h1>
           <p class="muted">Periksa kembali detail tiket sebelum membayar.</p>
         </div>
-        <span class="badge badge-warning">Menunggu Bayar</span>
+        <span class="badge"
+              th:classappend="${transaksi.status.name() == 'PENDING'} ? 'badge-warning' : (${transaksi.status.name() == 'SUCCESS'} ? 'badge-success' : 'badge-danger')"
+              th:text="${transaksi.status.name() == 'PENDING' ? 'Menunggu Bayar' : (transaksi.status.name() == 'EXPIRED' ? 'Kedaluwarsa' : (transaksi.status.name() == 'CANCELLED' ? 'Dibatalkan' : transaksi.status.name()))}">Menunggu Bayar</span>
       </div>
+
+      <div id="payment-status-alert" style="display:none;padding:10px 14px;border-radius:6px;margin-bottom:14px;font-size:13px;"></div>
 
       <div class="stat-list">
         <div>
@@ -93,7 +107,7 @@
           <strong th:text="${#temporals.format(jadwal.waktuMulai, 'dd MMMM yyyy · HH:mm')} + ' WIB'">19 September 2026 · 14:00 WIB</strong>
         </div>
         <div>
-          <span>Studio & Tipe</span>
+          <span>Studio &amp; Tipe</span>
           <strong th:text="${jadwal.studio.nama + (jadwal.studio.tipe != null ? ' · ' + jadwal.studio.tipe.nama : '')}">Studio 1 · Regular 2D</strong>
         </div>
         <div>
@@ -110,23 +124,42 @@
         </div>
       </div>
 
-      <div style="margin-top:28px">
+      <!-- Tombol aksi untuk PENDING -->
+      <div style="margin-top:28px" th:if="${transaksi.status.name() == 'PENDING'}">
         <button id="pay-button" class="btn btn-primary"
                 th:disabled="${!transaksi.otpVerified}"
                 th:style="${!transaksi.otpVerified} ? 'width:100%;border:none;opacity:0.5;cursor:not-allowed;' : 'width:100%;border:none;'">
           Bayar Sekarang dengan Payment Gateway →
         </button>
-        <a class="btn btn-secondary" style="width:100%;margin-top:10px" th:href="@{/pilih-kursi(jadwalId=${jadwal.id})}">Ubah Kursi</a>
+        <button id="sync-status-btn" type="button" class="btn btn-secondary"
+                th:style="${transaksi.otpVerified} ? 'width:100%;margin-top:10px;' : 'width:100%;margin-top:10px;display:none;'">
+          ↻ Cek Status Pembayaran
+        </button>
+        <button id="cancel-order-btn" type="button" class="btn btn-secondary"
+                style="width:100%;margin-top:10px;">
+          Batalkan &amp; Ubah Kursi
+        </button>
+      </div>
+
+      <!-- Tombol aksi untuk EXPIRED / CANCELLED -->
+      <div style="margin-top:28px" th:if="${transaksi.status.name() != 'PENDING'}">
+        <a class="btn btn-primary" style="width:100%;display:block;text-align:center;"
+           th:href="@{/pilih-kursi(jadwalId=${jadwal.id})}">Pesan Ulang Kursi →</a>
+        <a class="btn btn-secondary" style="width:100%;display:block;text-align:center;margin-top:10px;"
+           href="/daftar-tiket">Kembali ke Daftar Tiket</a>
       </div>
 
       <!-- Midtrans Snap Script -->
-      <script th:src="${appConfig != null and appConfig.isProduction ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js'}" 
+      <script th:if="${transaksi.status.name() == 'PENDING'}"
+              th:src="${appConfig != null and appConfig.isProduction ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js'}"
               th:data-client-key="${appConfig != null ? appConfig.paymentClientKey : ''}"></script>
-      <script th:inline="javascript">
+      <script th:inline="javascript" th:if="${transaksi.status.name() == 'PENDING'}">
         /*<![CDATA[*/
         const transaksiId = /*[[${transaksi.id}]]*/ 0;
+        const jadwalId = /*[[${jadwal.id}]]*/ 0;
         let isOtpVerified = /*[[${transaksi.otpVerified}]]*/ false;
         let activeSnapToken = /*[[${token}]]*/ null;
+        let remainingSeconds = /*[[${remainingSeconds != null ? remainingSeconds : 0}]]*/ 0;
         const csrfToken = /*[[${_csrf.token}]]*/ '';
         const csrfHeaderName = /*[[${_csrf.headerName}]]*/ 'X-CSRF-TOKEN';
         /*]]>*/
@@ -142,8 +175,35 @@
             const otpInputContainer = document.getElementById('otp-input-container');
             const otpSuccessContainer = document.getElementById('otp-success-container');
             const payButton = document.getElementById('pay-button');
+            const syncStatusBtn = document.getElementById('sync-status-btn');
+            const cancelOrderBtn = document.getElementById('cancel-order-btn');
+            const paymentStatusAlert = document.getElementById('payment-status-alert');
+            const countdownTimerEl = document.getElementById('payment-countdown-timer');
+
+            // Countdown real-time menuju batas waktu pembayaran
+            function formatTime(totalSec) {
+                const clamped = Math.max(0, totalSec);
+                const mins = Math.floor(clamped / 60);
+                const secs = clamped % 60;
+                return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            }
+
+            if (countdownTimerEl) {
+                countdownTimerEl.textContent = formatTime(remainingSeconds);
+                if (remainingSeconds > 0) {
+                    const paymentTimer = setInterval(function () {
+                        remainingSeconds--;
+                        countdownTimerEl.textContent = formatTime(remainingSeconds);
+                        if (remainingSeconds <= 0) {
+                            clearInterval(paymentTimer);
+                            window.location.reload();
+                        }
+                    }, 1000);
+                }
+            }
 
             function showAlert(message, isSuccess) {
+                if (!otpAlertEl) return;
                 otpAlertEl.style.display = 'block';
                 if (isSuccess) {
                     otpAlertEl.style.backgroundColor = 'rgba(82, 196, 26, 0.15)';
@@ -157,9 +217,26 @@
                 otpAlertEl.textContent = message;
             }
 
+            function showPaymentAlert(message, isSuccess) {
+                if (!paymentStatusAlert) return;
+                paymentStatusAlert.style.display = 'block';
+                if (isSuccess) {
+                    paymentStatusAlert.style.backgroundColor = 'rgba(82, 196, 26, 0.15)';
+                    paymentStatusAlert.style.color = '#52c41a';
+                    paymentStatusAlert.style.border = '1px solid #52c41a';
+                } else {
+                    paymentStatusAlert.style.backgroundColor = 'rgba(250, 173, 20, 0.15)';
+                    paymentStatusAlert.style.color = '#d48806';
+                    paymentStatusAlert.style.border = '1px solid #faad14';
+                }
+                paymentStatusAlert.textContent = message;
+            }
+
             function setVerifiedState(snapToken) {
                 isOtpVerified = true;
-                activeSnapToken = snapToken;
+                if (snapToken) {
+                    activeSnapToken = snapToken;
+                }
 
                 otpBadgeEl.className = 'badge';
                 otpBadgeEl.style.background = '#52c41a';
@@ -172,6 +249,10 @@
                 payButton.disabled = false;
                 payButton.style.opacity = '1';
                 payButton.style.cursor = 'pointer';
+
+                if (syncStatusBtn) {
+                    syncStatusBtn.style.display = 'block';
+                }
             }
 
             let countdownInterval = null;
@@ -238,6 +319,10 @@
                         const errMsg = (result.data && result.data.error) ? result.data.error : 'Verifikasi OTP gagal.';
                         showAlert(errMsg, false);
 
+                        if (result.data && result.data.orderExpired) {
+                            setTimeout(function () { window.location.reload(); }, 1200);
+                            return;
+                        }
                         if (result.data && result.data.remainingAttempts !== undefined) {
                             otpAttemptsInfo.textContent = 'Sisa percobaan: ' + result.data.remainingAttempts + ' kali.';
                             otpAttemptsInfo.style.color = '#ff4d4f';
@@ -249,7 +334,7 @@
                         }
                     }
                 })
-                .catch(function (err) {
+                .catch(function () {
                     verifyBtn.disabled = false;
                     verifyBtn.textContent = 'Verifikasi OTP';
                     showAlert('Terjadi kesalahan jaringan saat memverifikasi OTP.', false);
@@ -306,6 +391,10 @@
                         } else {
                             const errMsg = (result.data && result.data.error) ? result.data.error : 'Gagal mengirim ulang OTP.';
                             showAlert(errMsg, false);
+                            if (result.data && result.data.orderExpired) {
+                                setTimeout(function () { window.location.reload(); }, 1200);
+                                return;
+                            }
                             if (result.data && result.data.retryAfter) {
                                 startResendCountdown(result.data.retryAfter);
                             } else {
@@ -313,7 +402,7 @@
                             }
                         }
                     })
-                    .catch(function (err) {
+                    .catch(function () {
                         resendBtn.textContent = 'Kirim Ulang OTP';
                         resendBtn.disabled = false;
                         showAlert('Terjadi kesalahan jaringan saat mengirim ulang OTP.', false);
@@ -321,28 +410,79 @@
                 });
             }
 
-            // Tombol Bayar
-            payButton.addEventListener('click', function () {
-                if (!isOtpVerified) {
-                    showAlert('Silakan lakukan verifikasi OTP terlebih dahulu sebelum melanjutkan pembayaran.', false);
-                    return;
+            // Rekonsiliasi status pembayaran ke backend (GET Status Midtrans)
+            function syncStatusFromServer(redirectOnPending) {
+                if (syncStatusBtn) {
+                    syncStatusBtn.disabled = true;
+                    syncStatusBtn.textContent = 'Memeriksa status...';
                 }
 
-                if (activeSnapToken) {
-                    triggerSnapPay(activeSnapToken);
-                } else {
-                    payButton.disabled = true;
-                    payButton.textContent = 'Memuat Pembayaran...';
+                return fetch('/api/payment/sync-status', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        [csrfHeaderName]: csrfToken
+                    },
+                    body: JSON.stringify({ transaksiId: transaksiId })
+                })
+                .then(function (res) {
+                    return res.json().then(function (data) {
+                        return { status: res.status, data: data };
+                    });
+                })
+                .then(function (result) {
+                    if (syncStatusBtn) {
+                        syncStatusBtn.disabled = false;
+                        syncStatusBtn.textContent = '↻ Cek Status Pembayaran';
+                    }
 
-                    fetch('/api/payment/snap-token', {
+                    if (result.status === 200 && result.data.status === 'SUCCESS') {
+                        showPaymentAlert('Pembayaran terkonfirmasi lunas! Mengalihkan ke E-Tiket...', true);
+                        window.location.href = '/detail-tiket?transaksiId=' + transaksiId;
+                    } else if (result.status === 200 && (result.data.status === 'EXPIRED' || result.data.status === 'CANCELLED')) {
+                        window.location.reload();
+                    } else if (redirectOnPending) {
+                        window.location.href = '/daftar-tiket';
+                    } else {
+                        const msg = (result.data && (result.data.message || result.data.error)) || 'Pembayaran masih menunggu konfirmasi.';
+                        showPaymentAlert(msg, false);
+                    }
+                })
+                .catch(function () {
+                    if (syncStatusBtn) {
+                        syncStatusBtn.disabled = false;
+                        syncStatusBtn.textContent = '↻ Cek Status Pembayaran';
+                    }
+                    if (redirectOnPending) {
+                        window.location.href = '/daftar-tiket';
+                    } else {
+                        showPaymentAlert('Gagal memeriksa status pembayaran. Coba lagi.', false);
+                    }
+                });
+            }
+
+            if (syncStatusBtn) {
+                syncStatusBtn.addEventListener('click', function () {
+                    syncStatusFromServer(false);
+                });
+            }
+
+            // Pembatalan eksplisit agar kursi langsung dilepaskan saat user ingin ubah kursi
+            if (cancelOrderBtn) {
+                cancelOrderBtn.addEventListener('click', function () {
+                    if (!confirm('Batalkan pesanan ini dan lepas kursi yang dipilih agar Anda dapat memilih kursi ulang?')) {
+                        return;
+                    }
+                    cancelOrderBtn.disabled = true;
+                    cancelOrderBtn.textContent = 'Membatalkan...';
+
+                    fetch('/api/payment/cancel', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             [csrfHeaderName]: csrfToken
                         },
-                        body: JSON.stringify({
-                            transaksiId: transaksiId
-                        })
+                        body: JSON.stringify({ transaksiId: transaksiId })
                     })
                     .then(function (res) {
                         return res.json().then(function (data) {
@@ -350,44 +490,97 @@
                         });
                     })
                     .then(function (result) {
-                        payButton.disabled = false;
-                        payButton.textContent = 'Bayar Sekarang dengan Payment Gateway →';
-
-                        if (result.status === 200 && result.data.snapToken) {
-                            activeSnapToken = result.data.snapToken;
-                            triggerSnapPay(activeSnapToken);
+                        if (result.status === 200) {
+                            window.location.href = '/pilih-kursi?jadwalId=' + jadwalId;
+                        } else if (result.status === 409) {
+                            alert(result.data.error || 'Pembayaran sudah lunas.');
+                            window.location.href = '/detail-tiket?transaksiId=' + transaksiId;
                         } else {
-                            const errMsg = (result.data && result.data.error) ? result.data.error : 'Gagal memuat token pembayaran Midtrans.';
-                            alert(errMsg);
+                            cancelOrderBtn.disabled = false;
+                            cancelOrderBtn.textContent = 'Batalkan & Ubah Kursi';
+                            alert((result.data && result.data.error) || 'Gagal membatalkan pesanan.');
                         }
                     })
-                    .catch(function (err) {
-                        payButton.disabled = false;
-                        payButton.textContent = 'Bayar Sekarang dengan Payment Gateway →';
-                        alert('Terjadi kesalahan jaringan saat memuat gateway pembayaran.');
+                    .catch(function () {
+                        cancelOrderBtn.disabled = false;
+                        cancelOrderBtn.textContent = 'Batalkan & Ubah Kursi';
+                        alert('Terjadi kesalahan jaringan saat membatalkan pesanan.');
                     });
-                }
-            });
+                });
+            }
+
+            // Tombol Bayar
+            if (payButton) {
+                payButton.addEventListener('click', function () {
+                    if (!isOtpVerified) {
+                        showAlert('Silakan lakukan verifikasi OTP terlebih dahulu sebelum melanjutkan pembayaran.', false);
+                        return;
+                    }
+
+                    if (activeSnapToken) {
+                        triggerSnapPay(activeSnapToken);
+                    } else {
+                        payButton.disabled = true;
+                        payButton.textContent = 'Memuat Pembayaran...';
+
+                        fetch('/api/payment/snap-token', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                [csrfHeaderName]: csrfToken
+                            },
+                            body: JSON.stringify({
+                                transaksiId: transaksiId
+                            })
+                        })
+                        .then(function (res) {
+                            return res.json().then(function (data) {
+                                return { status: res.status, data: data };
+                            });
+                        })
+                        .then(function (result) {
+                            payButton.disabled = false;
+                            payButton.textContent = 'Bayar Sekarang dengan Payment Gateway →';
+
+                            if (result.status === 200 && result.data.snapToken) {
+                                activeSnapToken = result.data.snapToken;
+                                triggerSnapPay(activeSnapToken);
+                            } else {
+                                const errMsg = (result.data && result.data.error) ? result.data.error : 'Gagal memuat token pembayaran Midtrans.';
+                                alert(errMsg);
+                                if (result.data && result.data.orderExpired) {
+                                    window.location.reload();
+                                }
+                            }
+                        })
+                        .catch(function () {
+                            payButton.disabled = false;
+                            payButton.textContent = 'Bayar Sekarang dengan Payment Gateway →';
+                            alert('Terjadi kesalahan jaringan saat memuat gateway pembayaran.');
+                        });
+                    }
+                });
+            }
 
             function triggerSnapPay(token) {
-                if (!window.snap) {
+                if (!window.snap || typeof window.snap.pay !== 'function') {
                     alert('Script pembayaran Midtrans belum termuat. Periksa koneksi internet Anda.');
                     return;
                 }
 
                 window.snap.pay(token, {
-                    onSuccess: function (result) {
-                        window.location.href = "/daftar-tiket";
+                    onSuccess: function () {
+                        // Jangan percaya callback frontend saja: lakukan sinkronisasi backend terlebih dahulu
+                        syncStatusFromServer(true);
                     },
-                    onPending: function (result) {
-                        alert("Pembayaran tertunda. Silakan periksa daftar transaksi Anda.");
-                        window.location.href = "/daftar-tiket";
+                    onPending: function () {
+                        showPaymentAlert('Pembayaran tertunda. Selesaikan pembayaran sesuai instruksi lalu klik "Cek Status Pembayaran".', false);
                     },
-                    onError: function (result) {
-                        alert("Pembayaran gagal!");
+                    onError: function () {
+                        showPaymentAlert('Pembayaran gagal diproses. Silakan coba lagi atau periksa status pembayaran.', false);
                     },
                     onClose: function () {
-                        alert('Anda menutup popup sebelum menyelesaikan pembayaran.');
+                        showPaymentAlert('Popup pembayaran ditutup. Anda dapat melanjutkan pembayaran selama batas waktu masih berlaku.', false);
                     }
                 });
             }
