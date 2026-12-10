@@ -164,5 +164,47 @@
   </nav>
 
   <footer th:replace="~{fragments/public_footer :: publicFooter}"></footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const promoList = document.querySelector('.promotion-list');
+      if (!promoList) return;
+
+      const banners = Array.from(promoList.querySelectorAll('.promotion-banner'));
+      if (banners.length <= 1) return;
+
+      let currentIndex = 0;
+      let timerId = null;
+
+      const goToSlide = (index) => {
+        currentIndex = (index + banners.length) % banners.length;
+        promoList.scrollTo({
+          left: banners[currentIndex].offsetLeft - promoList.offsetLeft,
+          behavior: 'smooth'
+        });
+      };
+
+      const startAutoScroll = () => {
+        if (timerId !== null) return;
+        timerId = window.setInterval(() => goToSlide(currentIndex + 1), 4000);
+      };
+
+      const stopAutoScroll = () => {
+        if (timerId !== null) {
+          window.clearInterval(timerId);
+          timerId = null;
+        }
+      };
+
+      promoList.addEventListener('mouseenter', stopAutoScroll);
+      promoList.addEventListener('mouseleave', startAutoScroll);
+      promoList.addEventListener('focusin', stopAutoScroll);
+      promoList.addEventListener('focusout', startAutoScroll);
+      promoList.addEventListener('touchstart', stopAutoScroll, { passive: true });
+      promoList.addEventListener('touchend', startAutoScroll, { passive: true });
+
+      startAutoScroll();
+    });
+  </script>
 </body>
 </html>

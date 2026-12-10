@@ -1138,17 +1138,24 @@ tbody tr:last-child td {
   display: flex;
   gap: var(--space-base);
   overflow-x: auto;
-  padding: 2px 2px var(--space-base);
+  padding: 0 0 var(--space-base);
   scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.promotion-list::-webkit-scrollbar {
+  display: none;
 }
 
 .promotion-banner {
   position: relative;
   display: grid;
   align-items: end;
-  min-width: min(100%, 760px);
+  width: 100%;
+  min-width: 100%;
   min-height: 230px;
-  flex: 1 0 min(100%, 760px);
+  flex: 0 0 100%;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
