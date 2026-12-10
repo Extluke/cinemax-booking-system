@@ -40,7 +40,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -152,6 +154,17 @@ public class PageController {
     @GetMapping("/register")
     public String register() {
         return "register";
+    }
+
+    /**
+     * Halaman tujuan accessDeniedPage di SecurityConfig, misalnya saat akun
+     * pelanggan membuka halaman admin. Tidak dibatasi GET karena Spring Security
+     * juga meneruskan request POST ke sini saat token CSRF sebuah form ditolak.
+     */
+    @RequestMapping("/error/403")
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String aksesDitolak() {
+        return "error/akses_ditolak";
     }
 
     /**

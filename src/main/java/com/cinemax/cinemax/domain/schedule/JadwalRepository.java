@@ -8,9 +8,7 @@
  */
 package com.cinemax.cinemax.domain.schedule;
 
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
 
 import org.springframework.data.jpa.repository.Query;
@@ -22,8 +20,13 @@ import java.util.Optional;
 @Repository
 public interface JadwalRepository extends JpaRepository<Jadwal, Long> {
 
-        @Lock(LockModeType.PESSIMISTIC_WRITE)
-        @Query("SELECT j FROM Jadwal j WHERE j.id = :id")
+        /**
+         * Mengunci baris jadwal selama transaksi checkout agar dua pembeli tidak
+         * memesan kursi yang sama secara bersamaan. Memakai native query karena
+         * MySQLDialect menghasilkan "FOR UPDATE OF alias" yang tidak didukung
+         * MariaDB (XAMPP). "FOR UPDATE" biasa didukung MySQL, MariaDB, dan H2.
+         */
+        @Query(value = "SELECT * FROM jadwals WHERE id = :id FOR UPDATE", nativeQuery = true)
         Optional<Jadwal> findByIdForUpdate(@Param("id") Long id);
 
         List<Jadwal> findByWaktuMulaiBetweenOrderByWaktuMulaiAsc(LocalDateTime start, LocalDateTime end);

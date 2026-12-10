@@ -47,6 +47,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -247,7 +248,12 @@ public class AdminPageController {
                 sortObj = Sort.by(Sort.Direction.ASC, "id");
             }
 
-            model.addAttribute("films", filmRepository.findAll(spec, sortObj));
+            List<Film> films = filmRepository.findAll(spec, sortObj);
+            // open-in-view dimatikan, jadi koleksi genre (LAZY) harus dimuat selagi
+            // transaksi masih aktif. Tanpa ini Thymeleaf gagal saat membaca film.genres.
+            films.forEach(film -> Hibernate.initialize(film.getGenres()));
+
+            model.addAttribute("films", films);
             model.addAttribute("genres", genreRepository.findAll()); // Untuk dropdown filter
 
             // Kembalikan parameter ke view agar form tetep menahan state pilihan

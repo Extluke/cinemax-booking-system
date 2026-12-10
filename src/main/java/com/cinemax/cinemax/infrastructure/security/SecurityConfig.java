@@ -15,21 +15,18 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.csrf.CsrfException;
 
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
         private final CustomAuthenticationSuccessHandler successHandler;
-        private final CustomOidcUserService oidcUserService;
-        private final CustomOAuth2UserService oAuth2UserService;
 
-        public SecurityConfig(CustomAuthenticationSuccessHandler successHandler,
-                              CustomOidcUserService oidcUserService,
-                              CustomOAuth2UserService oAuth2UserService) {
+        public SecurityConfig(CustomAuthenticationSuccessHandler successHandler) {
                 this.successHandler = successHandler;
-                this.oidcUserService = oidcUserService;
-                this.oAuth2UserService = oAuth2UserService;
         }
 
         @Bean
@@ -51,7 +48,7 @@ public class SecurityConfig {
                                                                 "/reset-password-process", "/jelajah",
                                                                 "/film/**", "/pilih-jadwal", "/promo/**",
                                                                 "/aktivasi-akun", "/aktivasi-berhasil", "/kirim-ulang-aktivasi",
-                                                                "/oauth2/**", "/login/oauth2/**")
+                                                                "/error/403")
                                                 .permitAll() // Halaman publik
                                                 .requestMatchers("/api/payment/notification")
                                                 .permitAll() // Webhook notifikasi pembayaran Midtrans via Cloudflare
@@ -71,22 +68,34 @@ public class SecurityConfig {
                                                 .successHandler(successHandler) // Arahkan sesuai role (Admin ke Dashboard, User ke Beranda)
                                                 .failureUrl("/login?error=true")
                                                 .permitAll())
-                                .oauth2Login(oauth2 -> oauth2
-                                                .loginPage("/login")
-                                                .successHandler(successHandler)
-                                                .failureUrl("/login?error=google_failed")
-                                                .userInfoEndpoint(userInfo -> userInfo
-                                                                .oidcUserService(oidcUserService)
-                                                                .userService(oAuth2UserService)
-                                                ))
                                 .logout(logout -> logout
                                                 .logoutUrl("/logout")
                                                 .logoutSuccessUrl("/")
                                                 .permitAll())
                                 .exceptionHandling(ex -> ex
-                                                .accessDeniedPage("/error/403") // Kalau user biasa buka halaman admin
-                                );
+                                                .accessDeniedHandler(accessDeniedHandler()));
 
                 return http.build();
+        }
+
+        /**
+         * Token CSRF form login menjadi kedaluwarsa jika halaman login dibuka
+         * sebelum aplikasi di-restart, sesi habis, atau pengguna baru saja logout.
+         * Untuk kasus itu pengguna diarahkan kembali ke halaman login agar mendapat
+         * token baru. Penolakan akses lainnya tetap memakai halaman /error/403.
+         */
+        private AccessDeniedHandler accessDeniedHandler() {
+                AccessDeniedHandlerImpl defaultHandler = new AccessDeniedHandlerImpl();
+                defaultHandler.setErrorPage("/error/403"); // Kalau user biasa buka halaman admin
+
+                return (request, response, accessDeniedException) -> {
+                        String loginProcessUri = request.getContextPath() + "/login-process";
+                        if (accessDeniedException instanceof CsrfException
+                                        && loginProcessUri.equals(request.getRequestURI())) {
+                                response.sendRedirect(request.getContextPath() + "/login?expired=true");
+                                return;
+                        }
+                        defaultHandler.handle(request, response, accessDeniedException);
+                };
         }
 }

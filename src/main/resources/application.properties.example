@@ -11,23 +11,27 @@ spring.datasource.username=root
 spring.datasource.password=
 spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
 # ----------------------------------------
-# MAIL CONFIGURATION (Mailtrap)
+# MAIL CONFIGURATION (Gmail SMTP)
 # ----------------------------------------
-spring.mail.host=sandbox.smtp.mailtrap.io
-spring.mail.port=2525
-# Silakan isi username, password, dan token SMTP Inbox Mailtrap Anda di sini
-spring.mail.username=YOUR_MAILTRAP_USERNAME
-spring.mail.password=YOUR_MAILTRAP_PASSWORD
-spring.mail.token=YOUR_MAILTRAP_TOKEN
+# Email dan App Password Gmail dibaca dari environment variable agar tidak ikut ter-push ke GitHub.
+# Atur sekali di cmd, lalu tutup dan buka ulang terminal/IDE:
+#   setx MAIL_USERNAME "akunanda@gmail.com"
+#   setx MAIL_PASSWORD "apppassword16karakter"
+# App Password dibuat di https://myaccount.google.com/apppasswords (2-Step Verification wajib aktif).
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=${MAIL_USERNAME}
+spring.mail.password=${MAIL_PASSWORD}
 spring.mail.properties.mail.smtp.auth=true
 spring.mail.properties.mail.smtp.starttls.enable=true
+spring.mail.properties.mail.smtp.starttls.required=true
 
 # ----------------------------------------
 # HIBERNATE & JPA CONFIGURATION
 # ----------------------------------------
 # 'update' akan secara otomatis men-generate/memodifikasi tabel di MySQL 
 # berdasarkan Class (Entity) Java yang kita buat nanti. Sangat cocok untuk tahap awal (development).
-spring.jpa.hibernate.ddl-auto=update
+spring.jpa.hibernate.ddl-auto=none
 # Menampilkan sintaks SQL di terminal saat aplikasi berjalan (mempermudah debugging)
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.format_sql=true
