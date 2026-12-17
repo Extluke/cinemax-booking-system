@@ -53,6 +53,12 @@
         <div th:if="${param.error != null and param.error[0] == 'invalid'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
           <strong>Gagal!</strong> Data film atau studio tidak valid.
         </div>
+        <div th:if="${param.error != null and param.error[0] == 'in_use'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+          <strong>Gagal Dihapus!</strong> Jadwal tidak dapat dihapus karena sudah memiliki tiket terjual.
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'invalid_price'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+          <strong>Harga Tidak Valid!</strong> Harga tiket harus lebih dari Rp 0.
+        </div>
 
         <!-- Filter Controls -->
         <div class="filters" style="display:flex; gap:24px; align-items:center; flex-wrap:wrap; margin-bottom:16px;">
@@ -200,7 +206,7 @@
 
               <div class="field" style="margin:0;">
                 <label for="ticket-price" style="font-size:12px; margin-bottom:4px;">Harga (Rp)</label>
-                <input class="input" id="ticket-price" name="harga" type="number" value="35000" required style="padding:6px; font-size:13px;">
+                <input class="input" id="ticket-price" name="harga" type="number" min="1000" value="35000" required style="padding:6px; font-size:13px;">
               </div>
 
               <div class="field" style="margin:0;">
@@ -304,6 +310,8 @@
           }
 
           if(!filmId || !studioId || !date || !time) {
+              btnSubmit.disabled = false;
+              btnSubmit.style.opacity = '1';
               return;
           }
           
@@ -313,7 +321,7 @@
           fetch(url)
             .then(res => res.json())
             .then(data => {
-                if(data.error) return;
+                if(data.error || data.status === 'error' || !data.proposed) return;
                 
                 const p = data.proposed;
                 
@@ -341,7 +349,7 @@
                         pBlock.style.background = 'repeating-linear-gradient(45deg, rgba(220, 53, 69, 0.8), rgba(220, 53, 69, 0.8) 10px, rgba(220, 53, 69, 1) 10px, rgba(220, 53, 69, 1) 20px)';
                         pBlock.style.color = '#fff';
                         pBlock.style.border = '2px solid #dc3545';
-                        pBlock.innerHTML = `<strong>${p.filmJudul} (BENTROK)</strong><small>${p.waktuMulaiStr} â€” ${p.waktuSelesaiStr}</small><small style="background:#fff;color:#dc3545;padding:2px 4px;border-radius:4px;margin-top:4px;font-weight:bold;">${p.conflictReason}</small>`;
+                        pBlock.innerHTML = `<strong>${p.filmJudul} (BENTROK)</strong><small>${p.waktuMulaiStr} — ${p.waktuSelesaiStr}</small><small style="background:#fff;color:#dc3545;padding:2px 4px;border-radius:4px;margin-top:4px;font-weight:bold;">${p.conflictReason}</small>`;
                         
                         btnSubmit.disabled = true;
                         btnSubmit.style.opacity = '0.5';
@@ -350,7 +358,7 @@
                         pBlock.style.background = 'rgba(13, 110, 253, 0.9)';
                         pBlock.style.color = '#fff';
                         pBlock.style.border = '2px dashed #fff';
-                        pBlock.innerHTML = `<strong>${p.filmJudul} (PREVIEW)</strong><small>${p.waktuMulaiStr} â€” ${p.waktuSelesaiStr}</small>`;
+                        pBlock.innerHTML = `<strong>${p.filmJudul} (PREVIEW)</strong><small>${p.waktuMulaiStr} — ${p.waktuSelesaiStr}</small>`;
                         
                         btnSubmit.disabled = false;
                         btnSubmit.style.opacity = '1';

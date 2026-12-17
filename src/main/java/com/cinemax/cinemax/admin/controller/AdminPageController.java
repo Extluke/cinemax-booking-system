@@ -90,6 +90,9 @@ public class AdminPageController {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+
     // DTO Internal untuk view Okupansi
     public static class StudioOccupancyDTO {
         public String namaStudio;
@@ -207,6 +210,8 @@ public class AdminPageController {
         model.addAttribute("chartLabels", chartLabels);
         model.addAttribute("chartData", chartData);
         model.addAttribute("growthPercentage", growthPercentage);
+        model.addAttribute("tanggalHariIniFormatted", tanggalHariIni.format(
+                java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy", new java.util.Locale("id", "ID"))));
 
         return "admin/dashboard_admin";
     }
@@ -218,56 +223,55 @@ public class AdminPageController {
             @RequestParam(required = false) String sort,
             Model model) {
 
-        try {
-            Specification<Film> spec = (root, query, cb) -> cb.conjunction();
+        Specification<Film> spec = (root, query, cb) -> cb.conjunction();
 
-            // 1. Pencarian Teks (Judul)
-            if (search != null && !search.isEmpty()) {
-                spec = spec.and(
-                        (root, query, cb) -> cb.like(cb.lower(root.get("judul")), "%" + search.toLowerCase() + "%"));
-            }
-
-            // 2. Filter Status
-            if (status != null && !status.isEmpty() && !status.equals("Semua Status")) {
-                spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), Film.StatusFilm.valueOf(status)));
-            }
-
-            // 3. Filter Genre
-            if (genreId != null) {
-                spec = spec.and((root, query, cb) -> {
-                    Join<Film, Genre> genres = root.join("genres");
-                    return cb.equal(genres.get("id"), genreId);
-                });
-            }
-
-            // 4. Sorting (Terbaru/Terlama)
-            Sort sortObj = Sort.unsorted();
-            if ("terbaru".equals(sort)) {
-                sortObj = Sort.by(Sort.Direction.DESC, "id");
-            } else if ("terlama".equals(sort)) {
-                sortObj = Sort.by(Sort.Direction.ASC, "id");
-            }
-
-            List<Film> films = filmRepository.findAll(spec, sortObj);
-            // open-in-view dimatikan, jadi koleksi genre (LAZY) harus dimuat selagi
-            // transaksi masih aktif. Tanpa ini Thymeleaf gagal saat membaca film.genres.
-            films.forEach(film -> Hibernate.initialize(film.getGenres()));
-
-            model.addAttribute("films", films);
-            model.addAttribute("genres", genreRepository.findAll()); // Untuk dropdown filter
-
-            // Kembalikan parameter ke view agar form tetep menahan state pilihan
-            model.addAttribute("currentSearch", search);
-            model.addAttribute("currentStatus", status);
-            model.addAttribute("currentGenreId", genreId);
-            model.addAttribute("currentSort", sort);
-
-            return "admin/manajemen_film";
-        } catch (Exception ex) {
-            java.io.StringWriter sw = new java.io.StringWriter();
-            ex.printStackTrace(new java.io.PrintWriter(sw));
-            throw new RuntimeException("ERROR KITA: " + sw.toString(), ex);
+        // 1. Pencarian Teks (Judul)
+        if (search != null && !search.isEmpty()) {
+            spec = spec.and(
+                    (root, query, cb) -> cb.like(cb.lower(root.get("judul")), "%" + search.toLowerCase() + "%"));
         }
+
+        // 2. Filter Status
+        if (status != null && !status.isEmpty() && !status.equals("Semua Status")) {
+            try {
+                Film.StatusFilm statusEnum = Film.StatusFilm.valueOf(status);
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), statusEnum));
+            } catch (IllegalArgumentException ignored) {
+                // Abaikan nilai filter status tidak dikenal agar tidak melempar 500
+            }
+        }
+
+        // 3. Filter Genre
+        if (genreId != null) {
+            spec = spec.and((root, query, cb) -> {
+                Join<Film, Genre> genres = root.join("genres");
+                return cb.equal(genres.get("id"), genreId);
+            });
+        }
+
+        // 4. Sorting (Terbaru/Terlama)
+        Sort sortObj = Sort.unsorted();
+        if ("terbaru".equals(sort)) {
+            sortObj = Sort.by(Sort.Direction.DESC, "id");
+        } else if ("terlama".equals(sort)) {
+            sortObj = Sort.by(Sort.Direction.ASC, "id");
+        }
+
+        List<Film> films = filmRepository.findAll(spec, sortObj);
+        // open-in-view dimatikan, jadi koleksi genre (LAZY) harus dimuat selagi
+        // transaksi masih aktif. Tanpa ini Thymeleaf gagal saat membaca film.genres.
+        films.forEach(film -> Hibernate.initialize(film.getGenres()));
+
+        model.addAttribute("films", films);
+        model.addAttribute("genres", genreRepository.findAll()); // Untuk dropdown filter
+
+        // Kembalikan parameter ke view agar form tetep menahan state pilihan
+        model.addAttribute("currentSearch", search);
+        model.addAttribute("currentStatus", status);
+        model.addAttribute("currentGenreId", genreId);
+        model.addAttribute("currentSort", sort);
+
+        return "admin/manajemen_film";
     }
 
     @GetMapping("/manajemen-jadwal")
@@ -277,7 +281,11 @@ public class AdminPageController {
 
         java.time.LocalDate selectedDate = java.time.LocalDate.now();
         if (date != null && !date.isEmpty()) {
-            selectedDate = java.time.LocalDate.parse(date);
+            try {
+                selectedDate = java.time.LocalDate.parse(date);
+            } catch (java.time.format.DateTimeParseException ignored) {
+                selectedDate = java.time.LocalDate.now();
+            }
         }
 
         BioskopConfig config = configRepository.findById("SINGLETON").orElse(new BioskopConfig());
@@ -458,7 +466,11 @@ public class AdminPageController {
         // Filter isDeleted = false (Hanya tampilkan yang tidak diarsip/hapus)
         spec = spec.and((root, query, cb) -> cb.isFalse(root.get("isDeleted")));
 
-        model.addAttribute("studios", studioRepository.findAll(spec));
+        List<Studio> studios = studioRepository.findAll(spec);
+        // open-in-view dimatikan, jadi koleksi fasilitas (LAZY) harus dimuat selagi
+        // transaksi masih aktif agar Thymeleaf tidak memicu LazyInitializationException.
+        studios.forEach(s -> Hibernate.initialize(s.getFasilitas()));
+        model.addAttribute("studios", studios);
         model.addAttribute("currentSearch", search);
         model.addAttribute("currentStatus", status);
 
@@ -494,6 +506,9 @@ public class AdminPageController {
 
         // Handle upload poster
         if (posterFile != null && !posterFile.isEmpty()) {
+            if (posterFile.getSize() > 2L * 1024 * 1024) {
+                return "redirect:/admin/tambah-film?error=filetoolarge";
+            }
             String contentType = posterFile.getContentType();
             String originalFilename = posterFile.getOriginalFilename() != null
                     ? posterFile.getOriginalFilename().toLowerCase()
@@ -522,10 +537,10 @@ public class AdminPageController {
                 film.setPosterUrl("/uploads/posters/" + fileName);
             } catch (IOException e) {
                 e.printStackTrace();
-                film.setPosterUrl("/img/poster_placeholder.jpg");
+                film.setPosterUrl("/img/placeholder.jpg");
             }
         } else {
-            film.setPosterUrl("/img/poster_placeholder.jpg");
+            film.setPosterUrl("/img/placeholder.jpg");
         }
 
         Set<Genre> selectedGenres = new HashSet<>();
@@ -581,6 +596,9 @@ public class AdminPageController {
 
         // Handle upload poster baru
         if (posterFile != null && !posterFile.isEmpty()) {
+            if (posterFile.getSize() > 2L * 1024 * 1024) {
+                return "redirect:/admin/manajemen-film?error=filetoolarge";
+            }
             String contentType = posterFile.getContentType();
             String originalFilename = posterFile.getOriginalFilename() != null
                     ? posterFile.getOriginalFilename().toLowerCase()
@@ -634,22 +652,26 @@ public class AdminPageController {
     @PostMapping("/hapus-film/{id}")
     public String hapusFilm(@PathVariable Long id) {
         Film film = filmRepository.findById(id).orElse(null);
-        if (film != null) {
-            // Hapus file fisik poster
-            if (film.getPosterUrl() != null && film.getPosterUrl().startsWith("/uploads/posters/")) {
-                try {
-                    String oldFileName = film.getPosterUrl().substring("/uploads/posters/".length());
-                    Path oldFilePath = Paths.get("uploads/posters/").resolve(oldFileName);
-                    Files.deleteIfExists(oldFilePath);
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            }
-            String namaFilm = film.getJudul();
-            filmRepository.deleteById(id);
-            auditService.log(AuditLog.ActionType.DELETE, "Film: " + namaFilm,
-                    "Menghapus film beserta posternya (ID " + id + ")");
+        if (film == null) {
+            return "redirect:/admin/manajemen-film?error=notfound";
         }
+        if (jadwalRepository.existsByFilmId(id)) {
+            return "redirect:/admin/manajemen-film?error=in_use";
+        }
+        // Hapus file fisik poster
+        if (film.getPosterUrl() != null && film.getPosterUrl().startsWith("/uploads/posters/")) {
+            try {
+                String oldFileName = film.getPosterUrl().substring("/uploads/posters/".length());
+                Path oldFilePath = Paths.get("uploads/posters/").resolve(oldFileName);
+                Files.deleteIfExists(oldFilePath);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+        String namaFilm = film.getJudul();
+        filmRepository.deleteById(id);
+        auditService.log(AuditLog.ActionType.DELETE, "Film: " + namaFilm,
+                "Menghapus film beserta posternya (ID " + id + ")");
         return "redirect:/admin/manajemen-film?deleted=true";
     }
 
@@ -669,8 +691,20 @@ public class AdminPageController {
             return "redirect:/admin/manajemen-jadwal?date=" + tanggal + "&error=invalid";
         }
 
-        java.time.LocalDateTime waktuMulai = java.time.LocalDateTime.parse(tanggal + "T" + jam);
-        java.time.LocalDate selectedDate = java.time.LocalDate.parse(tanggal);
+        if (harga == null || harga <= 0) {
+            return "redirect:/admin/manajemen-jadwal?date=" + tanggal + "&error=invalid_price";
+        }
+
+        java.time.LocalDateTime waktuMulai;
+        java.time.LocalDate selectedDate;
+        Jadwal.StatusJadwal statusEnum;
+        try {
+            waktuMulai = java.time.LocalDateTime.parse(tanggal + "T" + jam);
+            selectedDate = java.time.LocalDate.parse(tanggal);
+            statusEnum = Jadwal.StatusJadwal.valueOf(status);
+        } catch (Exception ex) {
+            return "redirect:/admin/manajemen-jadwal?error=invalid";
+        }
 
         BioskopConfig config = configRepository.findById("SINGLETON").orElse(new BioskopConfig());
         String strBuka = config.getJamBukaByDay(selectedDate.getDayOfWeek());
@@ -735,11 +769,13 @@ public class AdminPageController {
         jadwal.setWaktuMulai(waktuMulai);
         jadwal.setWaktuSelesai(waktuSelesai);
         jadwal.setHarga(harga);
-        jadwal.setStatus(Jadwal.StatusJadwal.valueOf(status));
+        jadwal.setStatus(statusEnum);
 
         jadwalRepository.save(jadwal);
-        auditService.log(AuditLog.ActionType.CREATE, "Jadwal: " + film.getJudul(),
-                "Menambahkan jadwal baru di " + studio.getNama() + " jam " + jam);
+        auditService.log(id != null ? AuditLog.ActionType.UPDATE : AuditLog.ActionType.CREATE,
+                "Jadwal: " + film.getJudul(),
+                (id != null ? "Mengubah jadwal ID " + id + " di " : "Menambahkan jadwal baru di ")
+                        + studio.getNama() + " jam " + jam);
 
         return "redirect:/admin/manajemen-jadwal?date=" + tanggal + "&success=true";
     }
@@ -825,13 +861,12 @@ public class AdminPageController {
             boolean isConflict = !conflicts.isEmpty();
             String conflictReason = isConflict ? "Bentrok dengan jadwal lain" : "";
 
-            java.time.LocalDateTime batasTutup = java.time.LocalDateTime
-                    .parse(tanggal + "T" + config.getJamTutupByDay(selectedDate.getDayOfWeek()));
+            java.time.LocalDateTime batasBuka = selectedDate.atTime(bukaTime);
+            java.time.LocalDateTime batasTutup = selectedDate.atTime(tutupTime);
             if (!tutupTime.isAfter(bukaTime)) {
                 batasTutup = batasTutup.plusDays(1);
             }
-            if (waktuSelesai.isAfter(batasTutup)
-                    || waktuMulai.toLocalTime().isBefore(bukaTime) && waktuMulai.toLocalTime().isAfter(tutupTime)) {
+            if (waktuMulai.isBefore(batasBuka) || waktuSelesai.isAfter(batasTutup)) {
                 isConflict = true;
                 conflictReason = "Di luar jam operasional bioskop";
             }
@@ -946,8 +981,10 @@ public class AdminPageController {
 
     @GetMapping("/manajemen-kursi")
     public String manajemenKursi(@RequestParam Long studioId, Model model) {
-        Studio studio = studioRepository.findById(studioId)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid studio Id:" + studioId));
+        Studio studio = studioRepository.findById(studioId).orElse(null);
+        if (studio == null || Boolean.TRUE.equals(studio.getIsDeleted())) {
+            return "redirect:/admin/manajemen-ruangan?error=notfound";
+        }
 
         model.addAttribute("studio", studio);
         model.addAttribute("listKelas", kelasKursiRepository.findAll());
@@ -1257,13 +1294,36 @@ public class AdminPageController {
     public String simpanProfil(@org.springframework.web.bind.annotation.RequestParam("namaLengkap") String namaLengkap,
             @org.springframework.web.bind.annotation.RequestParam("email") String email,
             java.security.Principal principal) {
+        String cleanNama = namaLengkap != null ? namaLengkap.trim() : "";
+        String cleanEmail = email != null ? email.trim() : "";
+        if (cleanNama.isEmpty() || cleanEmail.isEmpty()) {
+            return "redirect:/admin/pengaturan?error=invalid_profil";
+        }
         if (principal != null) {
             java.util.Optional<User> optUser = userService.findByEmail(principal.getName());
             if (optUser.isPresent()) {
                 User user = optUser.get();
-                user.setNamaLengkap(namaLengkap);
-                user.setEmail(email);
+                java.util.Optional<User> existing = userService.findByEmail(cleanEmail);
+                if (existing.isPresent() && !existing.get().getId().equals(user.getId())) {
+                    return "redirect:/admin/pengaturan?error=email_exists";
+                }
+                boolean emailChanged = !cleanEmail.equalsIgnoreCase(user.getEmail());
+                user.setNamaLengkap(cleanNama);
+                user.setEmail(cleanEmail);
                 userRepository.save(user);
+                if (emailChanged) {
+                    org.springframework.security.core.Authentication currentAuth =
+                            org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                    if (currentAuth != null) {
+                        org.springframework.security.authentication.UsernamePasswordAuthenticationToken newAuth =
+                                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                                        cleanEmail,
+                                        currentAuth.getCredentials(),
+                                        currentAuth.getAuthorities());
+                        newAuth.setDetails(currentAuth.getDetails());
+                        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(newAuth);
+                    }
+                }
             }
         }
         return "redirect:/admin/pengaturan?success_profil=true";
@@ -1278,9 +1338,13 @@ public class AdminPageController {
             java.util.Optional<User> optUser = userService.findByEmail(principal.getName());
             if (optUser.isPresent()) {
                 User user = optUser.get();
-                // Without passwordEncoder injected here, we can't easily check current
-                // password.
-                // Let's just forcefully update for now, or use userService updatePassword.
+                if (currentPassword == null || user.getPassword() == null
+                        || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+                    return "redirect:/admin/pengaturan?error=wrong_password";
+                }
+                if (newPassword == null || newPassword.trim().isEmpty() || newPassword.length() < 8) {
+                    return "redirect:/admin/pengaturan?error=weak_password";
+                }
                 userService.updatePassword(user, newPassword);
             }
         }

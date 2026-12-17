@@ -10,7 +10,7 @@
   <main class="content" style="max-width:1080px;margin:0 auto">
     <div class="page-head">
       <div>
-        <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+        <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
         <p class="muted">Transaksi / Rincian Pesanan</p>
         <h1 class="mono" style="font-size:clamp(1.25rem, 2.5vw, 1.75rem)">ORD-9C2A-18F4</h1>
       </div>

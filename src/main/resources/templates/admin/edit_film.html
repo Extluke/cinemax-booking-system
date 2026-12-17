@@ -10,7 +10,7 @@
   <main class="content" style="max-width:960px;margin:0 auto">
     <div class="page-head">
       <div>
-        <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+        <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
         <h1 th:text="'Edit Film: ' + ${film.judul}">Edit Film</h1>
         <p class="muted">Perbarui data informasi judul, sinopsis, atau poster film.</p>
       </div>
@@ -27,14 +27,14 @@
             <div class="dropzone" id="posterDropzone" role="button" tabindex="0" aria-label="Area Unggah Poster Film" onclick="document.getElementById('posterFile').click()">
               <input type="file" id="posterFile" name="posterFile" accept="image/png, image/jpeg, image/webp" style="display:none;" onchange="previewPoster(event)">
               
-              <div id="posterPlaceholder" th:style="${film.posterUrl != null and film.posterUrl != '/img/poster_placeholder.jpg'} ? 'display:none;' : ''">
+              <div id="posterPlaceholder" th:style="${film.posterUrl != null and film.posterUrl != '/img/poster_placeholder.jpg' and film.posterUrl != '/img/placeholder.jpg'} ? 'display:none;' : ''">
                 <span style="font-size:32px;margin-bottom:8px">🖼️</span>
                 <strong>Klik untuk mengubah file poster</strong>
                 <span style="font-size:13px">Biarkan kosong jika tidak ingin mengubah poster</span>
               </div>
               
               <img id="posterPreview" th:src="${film.posterUrl != null ? film.posterUrl : '#'}" alt="Preview Poster" 
-                   th:style="${film.posterUrl != null and film.posterUrl != '/img/poster_placeholder.jpg'} ? 'display:block; max-width:100%; height:auto; border-radius:4px;' : 'display:none; max-width: 100%; height: auto; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);'">
+                   th:style="${film.posterUrl != null and film.posterUrl != '/img/poster_placeholder.jpg' and film.posterUrl != '/img/placeholder.jpg'} ? 'display:block; max-width:100%; height:auto; border-radius:4px;' : 'display:none; max-width: 100%; height: auto; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);'">
             </div>
             <div style="text-align:center;margin-top:14px">
               <button class="btn btn-secondary" type="button" style="width:100%;max-width:240px" onclick="document.getElementById('posterFile').click()">Ganti File Poster</button>
@@ -95,7 +95,7 @@
       </form>
       
       <!-- Form untuk Hapus Film (tersembunyi) -->
-      <form id="deleteForm" method="post" style="display:none;"></form>
+      <form id="deleteForm" th:action="@{/admin/hapus-film/{id}(id=${film.id})}" method="post" style="display:none;"></form>
     </section>
   </main>
   
@@ -134,9 +134,7 @@
 
     function hapusFilm(id) {
         if(confirm('Yakin ingin menghapus film ini? Tindakan ini tidak bisa dibatalkan.')) {
-            const form = document.getElementById('deleteForm');
-            form.action = '/admin/hapus-film/' + id;
-            form.submit();
+            document.getElementById('deleteForm').submit();
         }
     }
 

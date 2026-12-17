@@ -388,13 +388,21 @@ textarea:focus-visible,
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: var(--space-md);
+  gap: var(--space-sm);
+  overflow: hidden;
+}
+
+.metric > div {
+  min-width: 0;
+  flex: 1;
 }
 
 .metric-value {
   font-family: inherit;
   font-weight: 680;
-  font-size: clamp(1.5rem, 2.5vw, 1.85rem);
+  font-size: clamp(1.15rem, 1.8vw, 1.65rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
   color: var(--color-text-primary);
   margin: 6px 0;
   letter-spacing: -0.02em;
@@ -626,6 +634,10 @@ tbody tr:last-child td {
   flex-direction: column;
   padding: 12px;
   transition: border-color 220ms ease, background-color 220ms ease, transform 220ms ease;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .poster-grid > .card:hover,

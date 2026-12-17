@@ -121,13 +121,21 @@ public class UserService {
         tokenRepository.deleteByExpiryDateBefore(now);
     }
 
+    @Transactional
     public PasswordResetToken createPasswordResetTokenForUser(User user) {
+        tokenRepository.deleteByUser(user);
+        tokenRepository.flush();
         String token = UUID.randomUUID().toString();
         PasswordResetToken myToken = new PasswordResetToken();
         myToken.setUser(user);
         myToken.setToken(token);
         myToken.setExpiryDate(LocalDateTime.now().plusMinutes(15));
         return tokenRepository.save(myToken);
+    }
+
+    @Transactional
+    public void deletePasswordResetToken(String token) {
+        tokenRepository.findByToken(token).ifPresent(tokenRepository::delete);
     }
     
     public void updatePassword(User user, String newPassword) {

@@ -83,7 +83,7 @@ public class AdminAuditController {
 
     @GetMapping("/audit-log/export")
     public void exportAuditLog(HttpServletResponse response) throws IOException {
-        response.setContentType("text/csv");
+        response.setContentType("text/csv; charset=UTF-8");
         response.setHeader("Content-Disposition", "attachment; filename=\"audit_log.csv\"");
 
         List<AuditLog> logs = auditLogRepository.findAllByOrderByWaktuKejadianDesc();
@@ -94,10 +94,12 @@ public class AdminAuditController {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm:ss");
 
         for (AuditLog log : logs) {
-            writer.printf("%s,%s,%s,%s,%s,\"%s\"\n",
-                    log.getWaktuKejadian().format(formatter),
+            String waktuStr = log.getWaktuKejadian() != null ? log.getWaktuKejadian().format(formatter) : "";
+            String aksiStr = log.getAksi() != null ? log.getAksi().name() : "";
+            writer.printf("%s,%s,%s,%s,%s,%s%n",
+                    escapeCsv(waktuStr),
                     escapeCsv(log.getAdminPelaksana()),
-                    log.getAksi().name(),
+                    escapeCsv(aksiStr),
                     escapeCsv(log.getObjekSasaran()),
                     escapeCsv(log.getIpAddress()),
                     escapeCsv(log.getKeterangan())
@@ -108,9 +110,13 @@ public class AdminAuditController {
 
     private String escapeCsv(String value) {
         if (value == null) return "";
-        if (value.contains(",")) {
-            return "\"" + value + "\"";
+        String sanitized = value;
+        if (!sanitized.isEmpty() && ("=+-@".indexOf(sanitized.charAt(0)) >= 0)) {
+            sanitized = "'" + sanitized;
         }
-        return value;
+        if (sanitized.contains(",") || sanitized.contains("\"") || sanitized.contains("\n") || sanitized.contains("\r")) {
+            return "\"" + sanitized.replace("\"", "\"\"") + "\"";
+        }
+        return sanitized;
     }
 }

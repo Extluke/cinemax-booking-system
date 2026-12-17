@@ -52,6 +52,8 @@ public interface JadwalRepository extends JpaRepository<Jadwal, Long> {
         boolean existsByStudioIdAndWaktuSelesaiAfterAndStatusNot(Long studioId, LocalDateTime time,
                         Jadwal.StatusJadwal status);
 
+        boolean existsByFilmId(Long filmId);
+
         /**
          * Menghitung jadwal studio pada rentang waktu yang dipilih dashboard tanpa
          * mengandalkan fungsi DATE spesifik database.

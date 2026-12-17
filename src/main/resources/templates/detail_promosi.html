@@ -32,7 +32,7 @@
 
   <main class="user-content">
     <section class="film-detail" style="margin-top: 2rem;">
-      <img alt="Poster Promo" class="film-detail__poster" th:if="${!#strings.isEmpty(promosi.posterUrl)}" th:src="${promosi.posterUrl}">
+      <img alt="Poster Promo" class="film-detail__poster" th:if="${!#strings.isEmpty(promosi.posterUrl)}" th:src="${promosi.posterUrl}" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
       <div class="film-detail__poster film-detail__poster--fallback" th:if="${#strings.isEmpty(promosi.posterUrl)}" th:text="${promosi.judul}">Poster Promo</div>
 
       <div class="film-detail__content">

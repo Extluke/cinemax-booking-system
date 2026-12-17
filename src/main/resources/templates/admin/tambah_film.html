@@ -10,7 +10,7 @@
   <main class="content" style="max-width:960px;margin:0 auto">
     <div class="page-head">
       <div>
-        <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+        <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
         <h1>Tambah Film Baru</h1>
         <p class="muted">Isi detail metadata film untuk ditampilkan pada jadwal tayang.</p>
       </div>
@@ -30,6 +30,13 @@
       <span style="font-size: 24px;">⏱️</span>
       <div>
         <strong>Durasi Film Tidak Valid!</strong> Durasi penayangan harus berupa angka positif lebih dari 0 menit (tidak boleh bernilai negatif atau 0 menit).
+      </div>
+    </div>
+    <div th:if="${param.error != null and param.error[0] == 'filetoolarge'}"
+         style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
+      <span style="font-size: 24px;">📦</span>
+      <div>
+        <strong>Ukuran Poster Terlalu Besar!</strong> Maksimal ukuran berkas poster adalah 2MB.
       </div>
     </div>
 

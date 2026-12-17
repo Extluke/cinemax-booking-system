@@ -42,7 +42,7 @@
     <!-- Banner berasal dari CMS dan hanya muncul selama periode promosi aktif. -->
     <section aria-label="Promosi CineMax" class="promotion-list" th:if="${!#lists.isEmpty(promosiAktif)}">
       <a class="promotion-banner" th:each="promosi : ${promosiAktif}" th:href="${promotionTargetUrls[promosi.id]}">
-        <img alt="" class="promotion-banner__image" th:if="${!#strings.isEmpty(promosi.posterUrl)}" th:src="${promosi.posterUrl}">
+        <img alt="" class="promotion-banner__image" th:if="${!#strings.isEmpty(promosi.posterUrl)}" th:src="${promosi.posterUrl}" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
         <div class="promotion-banner__overlay">
           <span class="badge badge-warning">PROMOSI</span>
           <h2 th:text="${promosi.judul}">Promo CineMax</h2>
@@ -53,7 +53,7 @@
 
     <!-- Hero mengambil film unggulan pertama dengan status SEDANG_TAYANG. -->
     <section class="hero" th:if="${featuredFilm != null}">
-      <img alt="Backdrop film" class="hero-backdrop" th:if="${!#strings.isEmpty(featuredFilm.posterUrl)}" th:src="${featuredFilm.posterUrl}">
+      <img alt="Backdrop film" class="hero-backdrop" th:if="${!#strings.isEmpty(featuredFilm.posterUrl)}" th:src="${featuredFilm.posterUrl}" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
       <div class="hero-overlay" th:if="${!#strings.isEmpty(featuredFilm.posterUrl)}"></div>
 
       <div class="hero-content">
@@ -89,7 +89,7 @@
       <div class="movie-row" th:if="${!#lists.isEmpty(filmSedangTayang)}">
         <article class="movie-card" th:each="film : ${filmSedangTayang}">
           <a th:href="@{/film/{filmId}(filmId=${film.id})}">
-            <img alt="Poster film" class="poster poster-image" th:if="${!#strings.isEmpty(film.posterUrl)}" th:src="${film.posterUrl}">
+            <img alt="Poster film" class="poster poster-image" th:if="${!#strings.isEmpty(film.posterUrl)}" th:src="${film.posterUrl}" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
             <div class="poster" th:if="${#strings.isEmpty(film.posterUrl)}" th:text="${film.judul}">Poster Film</div>
             <strong th:text="${film.judul}">Judul Film</strong>
             <p class="muted">
@@ -108,8 +108,8 @@
         <span class="badge badge-warning">LOKASI</span>
         <h3 th:text="${appConfig.namaBioskop}">Cinemax Multiplex</h3>
         <p class="muted" th:text="${appConfig.alamatBioskop}">Alamat bioskop dari database.</p>
-        <div style="margin-top: 10px;" th:if="${!#strings.isEmpty(appConfig.gmapsEmbedUrl)}">
-          <a class="btn btn-ghost btn-sm" th:href="${appConfig.gmapsEmbedUrl}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px;">
+        <div style="margin-top: 10px;" th:if="${!#strings.isEmpty(appConfig.safeGmapsLinkUrl)}">
+          <a class="btn btn-ghost btn-sm" th:href="${appConfig.safeGmapsLinkUrl}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px;">
             <span>Lihat di Maps ↗</span>
           </a>
         </div>
@@ -136,7 +136,7 @@
             <span th:text="${appConfig.alamatBioskop}">Jl. Sudirman No. 123, Jakarta</span>
           </p>
         </div>
-        <a class="btn btn-secondary btn-sm" th:if="${!#strings.isEmpty(appConfig.gmapsEmbedUrl)}" th:href="${appConfig.gmapsEmbedUrl}" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn-secondary btn-sm" th:if="${!#strings.isEmpty(appConfig.safeGmapsLinkUrl)}" th:href="${appConfig.safeGmapsLinkUrl}" target="_blank" rel="noopener noreferrer">
           Buka di Google Maps ↗
         </a>
       </div>

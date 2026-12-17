@@ -188,6 +188,18 @@
       <div th:if="${param.deleted}" style="background-color: rgba(40, 167, 69, 0.1); border: 1px solid #28a745; color: #28a745; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
         <strong>Terhapus!</strong> Banner promo berhasil dihapus dari sistem.
       </div>
+      <div th:if="${param.error != null and param.error[0] == 'notfound'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+        <strong>Tidak Ditemukan!</strong> Banner promosi yang dipilih tidak ditemukan.
+      </div>
+      <div th:if="${param.error != null and param.error[0] == 'filetoolarge'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+        <strong>Ukuran Gambar Terlalu Besar!</strong> Maksimal ukuran banner promosi adalah 2MB.
+      </div>
+      <div th:if="${param.error != null and param.error[0] == 'invalidfile'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+        <strong>Format Berkas Ditolak!</strong> Banner promosi hanya mendukung format JPG, PNG, atau WEBP.
+      </div>
+      <div th:if="${param.error != null and param.error[0] == 'invaliddate'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+        <strong>Rentang Tanggal Tidak Valid!</strong> Tanggal berakhir harus sama dengan atau setelah tanggal mulai.
+      </div>
 
       <!-- Hero Section Preview -->
       <h3 style="margin-bottom: 12px; font-size: 16px;">Live Preview (Hero Section)</h3>
@@ -197,7 +209,7 @@
         </div>
         <div class="carousel-inner" id="carouselInner" th:unless="${#lists.isEmpty(activePromos)}">
           <div class="carousel-item" th:each="promo : ${activePromos}">
-            <img th:src="${promo.posterUrl}" alt="Promo Banner">
+            <img th:src="${promo.posterUrl}" alt="Promo Banner" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
             <div class="carousel-caption">
               <h2 th:text="${promo.judul}">Judul Promo</h2>
             </div>
@@ -210,7 +222,7 @@
       <section class="card">
         <!-- Filter Bar -->
         <div class="filters" style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:24px; padding-bottom: 16px; border-bottom: 1px solid var(--color-border);">
-          <form method="get" action="/admin/manajemen-promosi" style="display:flex; gap:12px; align-items:center; width:100%;">
+          <form method="get" action="/admin/manajemen-promosi" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; width:100%;">
             <input class="input" type="text" name="search" placeholder="Cari judul banner..." th:value="${param.search}" style="flex-grow:1; max-width:250px;">
             <select class="select" name="status">
               <option value="SEMUA" th:selected="${param.status == null or param.status[0] == 'SEMUA'}">Semua Status</option>
@@ -240,7 +252,7 @@
 
           <div class="promo-card" th:each="promo : ${listPromosi}">
             <div class="promo-img-wrapper">
-              <img th:src="${promo.posterUrl}" alt="Poster Promo">
+              <img th:src="${promo.posterUrl}" alt="Poster Promo" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
             </div>
             <div class="promo-content">
               <div>

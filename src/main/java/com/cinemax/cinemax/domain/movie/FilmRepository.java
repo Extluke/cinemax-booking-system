@@ -37,5 +37,9 @@ public interface FilmRepository extends JpaRepository<Film, Long>, JpaSpecificat
     @EntityGraph(attributePaths = "genres")
     Optional<Film> findById(Long id);
 
+    @Override
+    @EntityGraph(attributePaths = "genres")
+    List<Film> findAll();
+
     boolean existsByGenresId(Long genreId);
 }

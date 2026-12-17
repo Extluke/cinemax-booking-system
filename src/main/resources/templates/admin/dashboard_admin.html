@@ -18,8 +18,8 @@
       <main class="content">
         <div class="page-head">
           <div>
-            <h1>Selamat Datang, Andi</h1>
-            <p class="muted">Berikut performa dan ringkasan operasional bioskop hari ini, 19 September 2026.</p>
+            <h1>Selamat Datang, <span th:text="${currentUser != null ? currentUser.namaLengkap : 'Admin'}">Admin</span></h1>
+            <p class="muted">Berikut performa dan ringkasan operasional bioskop hari ini, <span th:text="${tanggalHariIniFormatted}">Hari Ini</span>.</p>
           </div>
           <div class="toolbar">
             <button class="btn btn-secondary" onclick="window.print()">Export Laporan</button>
@@ -120,7 +120,7 @@
                 <tr>
                   <th>No. Pesanan</th>
                   <th>Pelanggan</th>
-                  <th>Film</th>
+                  <th>Tanggal &amp; Waktu</th>
                   <th>Total</th>
                   <th>Status</th>
                   <th>Aksi</th>
@@ -140,7 +140,7 @@
                     <span th:if="${tr.status.name() == 'CANCELLED'}" class="badge badge-danger">Cancelled</span>
                   </td>
                   <td><a class="btn btn-ghost" style="padding:4px 8px;font-size:12px"
-                      href="/admin/manajemen-transaksi">Detail</a></td>
+                      th:href="@{/admin/transaksi/{id}(id=${tr.id})}">Detail</a></td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(transaksiTerbaru)}">
                   <td colspan="6" style="text-align:center" class="muted">Belum ada transaksi.</td>

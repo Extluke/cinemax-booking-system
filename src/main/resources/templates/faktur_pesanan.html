@@ -144,7 +144,11 @@
       <!-- Tombol aksi untuk EXPIRED / CANCELLED -->
       <div style="margin-top:28px" th:if="${transaksi.status.name() != 'PENDING'}">
         <a class="btn btn-primary" style="width:100%;display:block;text-align:center;"
+           th:if="${canRebookSeat}"
            th:href="@{/pilih-kursi(jadwalId=${jadwal.id})}">Pesan Ulang Kursi →</a>
+        <a class="btn btn-primary" style="width:100%;display:block;text-align:center;"
+           th:unless="${canRebookSeat}"
+           th:href="@{/film/{id}(id=${jadwal.film.id})}">Lihat Jadwal Film Lain →</a>
         <a class="btn btn-secondary" style="width:100%;display:block;text-align:center;margin-top:10px;"
            href="/daftar-tiket">Kembali ke Daftar Tiket</a>
       </div>

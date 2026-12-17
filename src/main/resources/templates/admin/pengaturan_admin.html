@@ -58,6 +58,18 @@
         <div th:if="${param.success_password}" style="background-color: rgba(40, 167, 69, 0.1); border: 1px solid #28a745; color: #28a745; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px;">
             <strong>Berhasil!</strong> Password berhasil diubah.
         </div>
+        <div th:if="${param.error != null and param.error[0] == 'wrong_password'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px;">
+            <strong>Gagal!</strong> Password saat ini tidak sesuai.
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'weak_password'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px;">
+            <strong>Gagal!</strong> Password baru minimal harus terdiri dari 8 karakter.
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'email_exists'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px;">
+            <strong>Gagal!</strong> Email tersebut sudah digunakan oleh akun lain.
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'invalid_profil'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px;">
+            <strong>Gagal!</strong> Nama lengkap dan email tidak boleh kosong.
+        </div>
 
         <div style="max-width: 800px;">
           <!-- Profil Administrator -->

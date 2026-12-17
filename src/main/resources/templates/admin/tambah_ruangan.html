@@ -11,7 +11,7 @@
 <body class="auth">
   <section class="auth-card" style="width:min(540px, 100%)">
     <div style="margin-bottom:16px">
-      <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+      <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
       <h1 th:text="${studio != null ? 'Edit Studio Bioskop' : 'Tambah Studio Bioskop'}">Tambah Studio Bioskop</h1>
       <p class="muted" th:text="${studio != null ? 'Perbarui informasi studio.' : 'Konfigurasi ruangan studio baru beserta kelengkapan fiturnya.'}">Konfigurasi ruangan studio baru beserta kelengkapan fiturnya.</p>
     </div>

@@ -8,7 +8,7 @@
 </head>
 <body class="user-shell">
   <header class="user-header">
-    <a class="brand" href="/"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+    <a class="brand" href="/"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
     <div style="text-align:center">
       <strong th:text="${jadwal.film.judul}">Midnight Signal</strong><br>
       <!-- Menampilkan nama studio beserta tipe studio dari database -->
@@ -61,13 +61,14 @@
         <span class="muted" style="font-size:11px;display:block">Total Pembayaran</span>
         <strong>Rp0</strong>
       </div>
-      <a class="btn btn-primary" href="/faktur">Lanjut Checkout →</a>
+      <button type="button" class="btn btn-primary" id="checkout-btn">Lanjut Checkout →</button>
     </div>
   </aside>
   <script th:inline="javascript">
     /*<![CDATA[*/
     const jadwalId = /*[[${jadwal.id}]]*/ 0;
     const hargaKursi = /*[[${jadwal.harga}]]*/ 35000;
+    const maxTickets = /*[[${appConfig != null && appConfig.maxTicketsPerTransaction > 0 ? appConfig.maxTicketsPerTransaction : 10}]]*/ 10;
     const csrfToken = /*[[${_csrf.token}]]*/ '';
     const csrfHeaderName = /*[[${_csrf.headerName}]]*/ 'X-CSRF-TOKEN';
     /*]]>*/
@@ -75,7 +76,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       const seats = document.querySelectorAll('.seat[role="button"]:not(.occupied):not(.walkway)');
       const totalBayarEl = document.querySelector('.checkout-bar strong:last-child');
-      const checkoutBtn = document.querySelector('.checkout-bar .btn-primary');
+      const checkoutBtn = document.getElementById('checkout-btn');
       
       let selectedSeats = [];
       
@@ -86,8 +87,12 @@
       
       seats.forEach(seat => {
         seat.addEventListener('click', () => {
-          seat.classList.toggle('selected');
           const kode = seat.getAttribute('data-kode-kursi');
+          if (!seat.classList.contains('selected') && selectedSeats.length >= maxTickets) {
+            alert('Maksimal pembelian adalah ' + maxTickets + ' tiket per transaksi.');
+            return;
+          }
+          seat.classList.toggle('selected');
           if (seat.classList.contains('selected')) {
             selectedSeats.push(kode);
           } else {
@@ -104,6 +109,7 @@
           return;
         }
         
+        checkoutBtn.disabled = true;
         checkoutBtn.textContent = 'Memproses...';
         checkoutBtn.style.pointerEvents = 'none';
         
@@ -118,10 +124,19 @@
             kursiKode: selectedSeats
           })
         })
-        .then(res => res.json())
-        .then(data => {
-          if (data.error) {
-            alert('Gagal: ' + data.error);
+        .then(async res => {
+          const text = await res.text();
+          try {
+            return { ok: res.ok, data: JSON.parse(text) };
+          } catch (parseErr) {
+            throw new Error('Respon server tidak valid (HTTP ' + res.status + ').');
+          }
+        })
+        .then(result => {
+          const data = result.data || {};
+          if (!result.ok || data.error) {
+            alert('Gagal: ' + (data.error || 'Checkout ditolak oleh server.'));
+            checkoutBtn.disabled = false;
             checkoutBtn.textContent = 'Lanjut Checkout →';
             checkoutBtn.style.pointerEvents = 'auto';
           } else {
@@ -130,7 +145,8 @@
           }
         })
         .catch(err => {
-          alert('Terjadi kesalahan jaringan.');
+          alert(err && err.message ? err.message : 'Terjadi kesalahan jaringan.');
+          checkoutBtn.disabled = false;
           checkoutBtn.textContent = 'Lanjut Checkout →';
           checkoutBtn.style.pointerEvents = 'auto';
         });

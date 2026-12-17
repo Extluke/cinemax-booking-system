@@ -32,6 +32,8 @@ public class CinemaxPaymentGateway implements PaymentGateway {
     private static final int CONNECT_TIMEOUT_MS = 5_000;
     private static final int READ_TIMEOUT_MS = 15_000;
     private static final int DEFAULT_EXPIRY_MINUTES = 15;
+    private static final int MIN_SNAP_PAGE_EXPIRY_MINUTES = 5;
+    private static final int MAX_EXPIRY_MINUTES = 60;
 
     private final BioskopConfigRepository configRepository;
     private final RestTemplate restTemplate;
@@ -115,15 +117,12 @@ public class CinemaxPaymentGateway implements PaymentGateway {
             }
         }
 
-        // Selaraskan expiry pembayaran & halaman Snap dengan paymentExpiry lokal
-        long remainingMinutes = DEFAULT_EXPIRY_MINUTES;
-        if (transaksi.getPaymentExpiry() != null) {
-            long mins = Duration.between(LocalDateTime.now(), transaksi.getPaymentExpiry()).toMinutes();
-            remainingMinutes = Math.max(1, Math.min(mins, 60));
-        }
-        Map<String, Object> expiryConfig = Map.of("duration", remainingMinutes, "unit", "minutes");
-        body.put("expiry", expiryConfig);
-        body.put("page_expiry", expiryConfig);
+        // Selaraskan expiry pembayaran dengan paymentExpiry lokal, sambil menjaga syarat minimum 5 menit page_expiry Midtrans
+        LocalDateTime now = LocalDateTime.now();
+        long expiryMinutes = resolvePaymentExpiryMinutes(transaksi.getPaymentExpiry(), now);
+        long pageExpiryMinutes = resolvePageExpiryMinutes(transaksi.getPaymentExpiry(), now);
+        body.put("expiry", Map.of("duration", expiryMinutes, "unit", "minutes"));
+        body.put("page_expiry", Map.of("duration", pageExpiryMinutes, "unit", "minutes"));
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
 
@@ -204,6 +203,22 @@ public class CinemaxPaymentGateway implements PaymentGateway {
                     providerOrderId, e.getStatusCode());
             throw new Exception("Gagal memeriksa status pembayaran (HTTP " + e.getStatusCode().value() + ").");
         }
+    }
+
+    long resolvePaymentExpiryMinutes(LocalDateTime paymentExpiry, LocalDateTime now) {
+        if (paymentExpiry == null) {
+            return DEFAULT_EXPIRY_MINUTES;
+        }
+        long mins = Duration.between(now, paymentExpiry).toMinutes();
+        return Math.max(1, Math.min(mins, MAX_EXPIRY_MINUTES));
+    }
+
+    long resolvePageExpiryMinutes(LocalDateTime paymentExpiry, LocalDateTime now) {
+        if (paymentExpiry == null) {
+            return DEFAULT_EXPIRY_MINUTES;
+        }
+        long mins = Duration.between(now, paymentExpiry).toMinutes();
+        return Math.max(MIN_SNAP_PAGE_EXPIRY_MINUTES, Math.min(mins, MAX_EXPIRY_MINUTES));
     }
 
     private BioskopConfig getValidConfig() throws Exception {

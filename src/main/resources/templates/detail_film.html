@@ -38,7 +38,7 @@
 
   <main class="user-content">
     <section class="film-detail">
-      <img alt="Poster film" class="film-detail__poster" th:if="${!#strings.isEmpty(film.posterUrl)}" th:src="${film.posterUrl}">
+      <img alt="Poster film" class="film-detail__poster" th:if="${!#strings.isEmpty(film.posterUrl)}" th:src="${film.posterUrl}" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
       <div class="film-detail__poster film-detail__poster--fallback" th:if="${#strings.isEmpty(film.posterUrl)}" th:text="${film.judul}">Poster Film</div>
 
       <div class="film-detail__content">
@@ -103,7 +103,7 @@
       <div class="movie-row">
         <article class="movie-card" th:each="filmLain : ${filmSerupa}">
           <a th:href="@{/film/{filmId}(filmId=${filmLain.id})}">
-            <img alt="Poster film" class="poster poster-image" th:if="${!#strings.isEmpty(filmLain.posterUrl)}" th:src="${filmLain.posterUrl}">
+            <img alt="Poster film" class="poster poster-image" th:if="${!#strings.isEmpty(filmLain.posterUrl)}" th:src="${filmLain.posterUrl}" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
             <div class="poster" th:if="${#strings.isEmpty(filmLain.posterUrl)}" th:text="${filmLain.judul}">Poster Film</div>
             <strong th:text="${filmLain.judul}">Film Lain</strong>
           </a>

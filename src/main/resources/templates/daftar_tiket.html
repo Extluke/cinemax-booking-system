@@ -8,7 +8,7 @@
 </head>
 <body class="user-shell">
   <header class="user-header">
-    <a class="brand" href="/"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+    <a class="brand" href="/"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
     <nav class="user-nav">
       <a href="/">Beranda</a>
       <a href="/jelajah">Film</a>
@@ -58,7 +58,8 @@
         <div class="toolbar" style="margin-top:14px;justify-content:flex-end">
           <a th:if="${transaksi.status.name() == 'SUCCESS' || transaksi.refundStatus.name() != 'NONE'}" class="btn btn-primary" th:href="@{/detail-tiket(transaksiId=${transaksi.id})}" th:text="${transaksi.refundStatus.name() == 'NONE' || transaksi.refundStatus.name() == 'REJECTED' ? 'Buka E-Tiket & QR Code →' : 'Lihat Status Refund →'}">Lihat detail</a>
           <a th:if="${transaksi.status.name() == 'PENDING'}" class="btn btn-primary" th:href="@{/faktur(transaksiId=${transaksi.id})}">Lanjut Pembayaran →</a>
-          <a th:if="${transaksi.status.name() == 'EXPIRED' || transaksi.status.name() == 'CANCELLED'}" class="btn btn-secondary" th:href="@{/pilih-kursi(jadwalId=${jadwal.id})}">Pesan Ulang →</a>
+          <a th:if="${(transaksi.status.name() == 'EXPIRED' || transaksi.status.name() == 'CANCELLED') and jadwal.status.name() == 'AKTIF' and jadwal.waktuMulai != null and jadwal.waktuMulai.isAfter(now)}" class="btn btn-secondary" th:href="@{/pilih-kursi(jadwalId=${jadwal.id})}">Pesan Ulang →</a>
+          <a th:if="${(transaksi.status.name() == 'EXPIRED' || transaksi.status.name() == 'CANCELLED') and !(jadwal.status.name() == 'AKTIF' and jadwal.waktuMulai != null and jadwal.waktuMulai.isAfter(now))}" class="btn btn-secondary" th:href="@{/film/{id}(id=${jadwal.film.id})}">Lihat Jadwal Film →</a>
         </div>
       </article>
   </main>

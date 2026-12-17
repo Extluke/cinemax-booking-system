@@ -10,6 +10,9 @@ import jakarta.persistence.Id;
 
 @Entity
 public class BioskopConfig {
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, String> GMAPS_EMBED_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
     
     @Id
     private String id = "SINGLETON";
@@ -170,6 +173,10 @@ public class BioskopConfig {
 
             // Jika URL berupa tautan pendek Google Maps (maps.app.goo.gl atau goo.gl/maps)
             if (trimmedUrl.contains("maps.app.goo.gl") || trimmedUrl.contains("goo.gl/maps")) {
+                String cached = GMAPS_EMBED_CACHE.get(trimmedUrl);
+                if (cached != null && !cached.isEmpty()) {
+                    return cached;
+                }
                 try {
                     java.net.HttpURLConnection connection = (java.net.HttpURLConnection) new java.net.URL(trimmedUrl).openConnection();
                     connection.setInstanceFollowRedirects(false);
@@ -184,7 +191,12 @@ public class BioskopConfig {
                         java.util.regex.Matcher redirectCoordMatcher = java.util.regex.Pattern.compile("[-+]?\\d+\\.\\d+,\\s*[-+]?\\d+\\.\\d+").matcher(redirectLocation);
                         if (redirectCoordMatcher.find()) {
                             String coordinates = redirectCoordMatcher.group().replaceAll("\\s+", "");
-                            return "https://maps.google.com/maps?q=" + coordinates + "&z=17&output=embed";
+                            String resolvedUrl = "https://maps.google.com/maps?q=" + coordinates + "&z=17&output=embed";
+                            if (GMAPS_EMBED_CACHE.size() > 200) {
+                                GMAPS_EMBED_CACHE.clear();
+                            }
+                            GMAPS_EMBED_CACHE.put(trimmedUrl, resolvedUrl);
+                            return resolvedUrl;
                         }
                     }
                 } catch (java.io.IOException ioException) {
@@ -203,6 +215,29 @@ public class BioskopConfig {
             }
         }
 
+        return "";
+    }
+
+    /**
+     * Mengekstrak URL tautan Google Maps yang aman (hanya skema http/https) untuk elemen &lt;a href&gt;.
+     */
+    public String getSafeGmapsLinkUrl() {
+        if (gmapsEmbedUrl == null || gmapsEmbedUrl.trim().isEmpty()) {
+            return "";
+        }
+        String trimmedUrl = gmapsEmbedUrl.trim();
+        if (trimmedUrl.startsWith("<iframe") || trimmedUrl.contains("<iframe")) {
+            java.util.regex.Matcher iframeMatcher = java.util.regex.Pattern.compile("src=[\"']([^\"']+)[\"']").matcher(trimmedUrl);
+            if (iframeMatcher.find()) {
+                trimmedUrl = iframeMatcher.group(1).trim();
+            } else {
+                return "";
+            }
+        }
+        String lower = trimmedUrl.toLowerCase(java.util.Locale.ROOT);
+        if (lower.startsWith("http://") || lower.startsWith("https://")) {
+            return trimmedUrl;
+        }
         return "";
     }
 

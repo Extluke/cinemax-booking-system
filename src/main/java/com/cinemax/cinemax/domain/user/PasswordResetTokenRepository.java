@@ -13,6 +13,8 @@ import java.util.Optional;
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, Long> {
     Optional<PasswordResetToken> findByToken(String token);
 
+    void deleteByUser(User user);
+
     @Modifying
     @Query("DELETE FROM PasswordResetToken p WHERE p.expiryDate < :now")
     void deleteByExpiryDateBefore(@Param("now") LocalDateTime now);

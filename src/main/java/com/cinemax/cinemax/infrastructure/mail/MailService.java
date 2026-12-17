@@ -1,7 +1,10 @@
 package com.cinemax.cinemax.infrastructure.mail;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Async;
@@ -13,6 +16,7 @@ import java.util.Locale;
 @Service
 public class MailService {
 
+    private static final Logger log = LoggerFactory.getLogger(MailService.class);
     private final JavaMailSender mailSender;
 
     @Value("${app.base-url:http://localhost:8081}")
@@ -23,6 +27,7 @@ public class MailService {
         this.mailSender = mailSender;
     }
 
+    @Async
     public void sendPasswordResetEmail(String to, String token) {
         String resetUrl = baseUrl + "/reset-password?token=" + token;
         
@@ -36,7 +41,11 @@ public class MailService {
                 "Link ini hanya berlaku selama 15 menit.\n" +
                 "Jika Anda tidak memintanya, abaikan email ini.");
         
-        mailSender.send(message);
+        try {
+            mailSender.send(message);
+        } catch (MailException ex) {
+            log.error("Gagal mengirim email reset password ke {}: {}", to, ex.getMessage());
+        }
     }
 
     @Async
@@ -55,7 +64,11 @@ public class MailService {
                 "Jika Anda tidak merasa mendaftar di Cineplex, silakan abaikan email ini.\n\n" +
                 "Salam hangat,\nTim Cineplex");
 
-        mailSender.send(message);
+        try {
+            mailSender.send(message);
+        } catch (MailException ex) {
+            log.error("Gagal mengirim email aktivasi akun ke {}: {}", toEmail, ex.getMessage());
+        }
     }
 
     @Async
@@ -80,6 +93,10 @@ public class MailService {
                 "PERINGATAN KEAMANAN: Jangan pernah membagikan kode OTP ini kepada siapa pun, termasuk pihak yang mengaku sebagai staf atau admin Cineplex.\n\n" +
                 "Salam hangat,\nTim Cineplex");
 
-        mailSender.send(message);
+        try {
+            mailSender.send(message);
+        } catch (MailException ex) {
+            log.error("Gagal mengirim email OTP transaksi {} ke {}: {}", orderNumber, toEmail, ex.getMessage());
+        }
     }
 }

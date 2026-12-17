@@ -107,7 +107,24 @@ public class AdminPromosiController {
         promosi.setTanggalAkhir(tanggalAkhir);
         promosi.setIsAktif(isAktif != null && isAktif.equals("on"));
 
+        if (tanggalAkhir.isBefore(tanggalMulai)) {
+            return "redirect:/admin/tambah-promosi?error=invaliddate";
+        }
+
         if (posterFile != null && !posterFile.isEmpty()) {
+            if (posterFile.getSize() > 2L * 1024 * 1024) {
+                return "redirect:/admin/tambah-promosi?error=filetoolarge";
+            }
+            String contentType = posterFile.getContentType();
+            String rawFilename = posterFile.getOriginalFilename() != null ? posterFile.getOriginalFilename() : "banner.jpg";
+            String lowerName = rawFilename.toLowerCase();
+            boolean isContentTypeValid = contentType != null && (contentType.equals("image/jpeg")
+                    || contentType.equals("image/png") || contentType.equals("image/jpg") || contentType.equals("image/webp"));
+            boolean isExtensionValid = lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")
+                    || lowerName.endsWith(".png") || lowerName.endsWith(".webp");
+            if (!isContentTypeValid || !isExtensionValid) {
+                return "redirect:/admin/tambah-promosi?error=invalidfile";
+            }
             try {
                 String uploadDir = "uploads/promosi/";
                 Path uploadPath = Paths.get(uploadDir);
@@ -115,16 +132,16 @@ public class AdminPromosiController {
                     Files.createDirectories(uploadPath);
                 }
                 String fileName = UUID.randomUUID().toString() + "_" +
-                        posterFile.getOriginalFilename().replaceAll("[^a-zA-Z0-9\\.\\-]", "_");
+                        rawFilename.replaceAll("[^a-zA-Z0-9\\.\\-]", "_");
                 Path filePath = uploadPath.resolve(fileName);
                 Files.copy(posterFile.getInputStream(), filePath);
                 promosi.setPosterUrl("/uploads/promosi/" + fileName);
             } catch (IOException e) {
                 e.printStackTrace();
-                promosi.setPosterUrl("/img/poster_placeholder.jpg"); // Fallback
+                promosi.setPosterUrl("/img/placeholder.jpg"); // Fallback
             }
         } else {
-            promosi.setPosterUrl("/img/poster_placeholder.jpg");
+            promosi.setPosterUrl("/img/placeholder.jpg");
         }
 
         promosiRepository.save(promosi);
@@ -160,6 +177,26 @@ public class AdminPromosiController {
             return "redirect:/admin/manajemen-promosi?error=notfound";
         }
 
+        if (tanggalAkhir.isBefore(tanggalMulai)) {
+            return "redirect:/admin/manajemen-promosi?error=invaliddate";
+        }
+
+        if (posterFile != null && !posterFile.isEmpty()) {
+            if (posterFile.getSize() > 2L * 1024 * 1024) {
+                return "redirect:/admin/manajemen-promosi?error=filetoolarge";
+            }
+            String contentType = posterFile.getContentType();
+            String rawFilename = posterFile.getOriginalFilename() != null ? posterFile.getOriginalFilename() : "banner.jpg";
+            String lowerName = rawFilename.toLowerCase();
+            boolean isContentTypeValid = contentType != null && (contentType.equals("image/jpeg")
+                    || contentType.equals("image/png") || contentType.equals("image/jpg") || contentType.equals("image/webp"));
+            boolean isExtensionValid = lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")
+                    || lowerName.endsWith(".png") || lowerName.endsWith(".webp");
+            if (!isContentTypeValid || !isExtensionValid) {
+                return "redirect:/admin/manajemen-promosi?error=invalidfile";
+            }
+        }
+
         promosi.setJudul(judul);
         promosi.setTargetUrl(targetUrl != null && !targetUrl.isEmpty() ? targetUrl : null);
         promosi.setTanggalMulai(tanggalMulai);
@@ -181,8 +218,9 @@ public class AdminPromosiController {
                     Files.createDirectories(uploadPath);
                 }
 
+                String rawFilename = posterFile.getOriginalFilename() != null ? posterFile.getOriginalFilename() : "banner.jpg";
                 String fileName = UUID.randomUUID().toString() + "_" +
-                        posterFile.getOriginalFilename().replaceAll("[^a-zA-Z0-9\\.\\-]", "_");
+                        rawFilename.replaceAll("[^a-zA-Z0-9\\.\\-]", "_");
                 Path filePath = uploadPath.resolve(fileName);
                 Files.copy(posterFile.getInputStream(), filePath);
                 promosi.setPosterUrl("/uploads/promosi/" + fileName);

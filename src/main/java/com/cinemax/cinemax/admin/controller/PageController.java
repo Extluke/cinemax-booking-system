@@ -215,12 +215,17 @@ public class PageController {
         LocalDate tanggalTerpilih = getTanggalJadwalValid(tanggal, tanggalHariIni);
         LocalDateTime waktuMulaiHari = tanggalTerpilih.atStartOfDay();
         LocalDateTime waktuSelesaiHari = waktuMulaiHari.plusDays(1);
+        LocalDateTime sekarang = LocalDateTime.now();
         List<Jadwal> jadwalAktif = jadwalRepository
                 .findByFilmIdAndWaktuMulaiGreaterThanEqualAndWaktuMulaiLessThanAndStatusOrderByWaktuMulaiAsc(
                         film.getId(),
                         waktuMulaiHari,
                         waktuSelesaiHari,
-                        Jadwal.StatusJadwal.AKTIF);
+                        Jadwal.StatusJadwal.AKTIF)
+                .stream()
+                .filter(j -> j.getWaktuMulai() != null && j.getWaktuMulai().isAfter(sekarang))
+                .filter(j -> j.getStudio() != null && !Boolean.TRUE.equals(j.getStudio().getIsDeleted()))
+                .toList();
 
         model.addAttribute("film", film);
         model.addAttribute("filmSerupa", filmSerupa);
@@ -238,7 +243,9 @@ public class PageController {
         com.cinemax.cinemax.domain.user.User user = userRepository.findByEmail(email).orElse(null);
         if (user != null) {
             model.addAttribute("currentUser", user);
-            String initials = java.util.Arrays.stream(user.getNamaLengkap().split(" "))
+            String nama = user.getNamaLengkap() != null ? user.getNamaLengkap().trim() : "";
+            String initials = nama.isEmpty() ? "US" : java.util.Arrays.stream(nama.split("\\s+"))
+                    .filter(s -> !s.isEmpty())
                     .map(s -> s.substring(0, 1))
                     .limit(2)
                     .collect(java.util.stream.Collectors.joining())
@@ -256,9 +263,15 @@ public class PageController {
         com.cinemax.cinemax.domain.user.User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pengguna tidak ditemukan."));
 
-        user.setNamaLengkap(namaLengkap);
+        if (namaLengkap == null || namaLengkap.trim().isEmpty()) {
+            return "redirect:/profil?error=invalid_name";
+        }
+        user.setNamaLengkap(namaLengkap.trim());
 
         if (password != null && !password.isBlank()) {
+            if (password.length() < 8) {
+                return "redirect:/profil?error=weak_password";
+            }
             org.springframework.security.crypto.password.PasswordEncoder encoder = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
             user.setPassword(encoder.encode(password));
         }
@@ -318,12 +331,17 @@ public class PageController {
         LocalDate tanggalTerpilih = getTanggalJadwalValid(tanggal, tanggalHariIni);
         LocalDateTime waktuMulaiHari = tanggalTerpilih.atStartOfDay();
         LocalDateTime waktuSelesaiHari = waktuMulaiHari.plusDays(1);
+        LocalDateTime sekarang = LocalDateTime.now();
         List<Jadwal> jadwalAktif = jadwalRepository
                 .findByFilmIdAndWaktuMulaiGreaterThanEqualAndWaktuMulaiLessThanAndStatusOrderByWaktuMulaiAsc(
                         film.getId(),
                         waktuMulaiHari,
                         waktuSelesaiHari,
-                        Jadwal.StatusJadwal.AKTIF);
+                        Jadwal.StatusJadwal.AKTIF)
+                .stream()
+                .filter(j -> j.getWaktuMulai() != null && j.getWaktuMulai().isAfter(sekarang))
+                .filter(j -> j.getStudio() != null && !Boolean.TRUE.equals(j.getStudio().getIsDeleted()))
+                .toList();
 
         model.addAttribute("film", film);
         model.addAttribute("selectedDate", tanggalTerpilih);
@@ -383,6 +401,7 @@ public class PageController {
             }
             model.addAttribute("transaksiTiketMap", grouped);
             model.addAttribute("activeTab", tab);
+            model.addAttribute("now", now);
         }
         return "daftar_tiket";
     }
@@ -554,11 +573,17 @@ public class PageController {
                     java.time.Duration.between(LocalDateTime.now(), transaksi.getPaymentExpiry()).getSeconds());
         }
 
+        boolean canRebookSeat = jadwal != null
+                && jadwal.getStatus() == Jadwal.StatusJadwal.AKTIF
+                && jadwal.getWaktuMulai() != null
+                && jadwal.getWaktuMulai().isAfter(LocalDateTime.now());
+
         model.addAttribute("transaksi", transaksi);
         model.addAttribute("tiketList", tiketList);
         model.addAttribute("jadwal", jadwal);
         model.addAttribute("token", resolvedToken);
         model.addAttribute("remainingSeconds", remainingSeconds);
+        model.addAttribute("canRebookSeat", canRebookSeat);
 
         return "faktur_pesanan";
     }

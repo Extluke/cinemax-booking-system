@@ -44,10 +44,31 @@
             <strong>Orientasi Gambar Salah!</strong> Gambar poster harus berformat Portrait, bukan Landscape.
           </div>
         </div>
-        <div th:if="${param.error != null and param.error[0] != 'invalidfile' and param.error[0] != 'invalidduration' and param.error[0] != 'landscape_not_allowed'}" 
+        <div th:if="${param.error != null and param.error[0] == 'filetoolarge'}" 
+             style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 24px;">📦</span>
+          <div>
+            <strong>Ukuran Poster Terlalu Besar!</strong> Ukuran berkas poster tidak boleh melebihi batas maksimal 2MB.
+          </div>
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'in_use'}" 
+             style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 24px;">🗓️</span>
+          <div>
+            <strong>Film Masih Digunakan!</strong> Film tidak dapat dihapus karena masih memiliki jadwal penayangan terdaftar.
+          </div>
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'notfound'}" 
+             style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 24px;">🔍</span>
+          <div>
+            <strong>Data Tidak Ditemukan!</strong> Film yang dimaksud tidak ditemukan di sistem.
+          </div>
+        </div>
+        <div th:if="${param.error != null and param.error[0] != 'invalidfile' and param.error[0] != 'invalidduration' and param.error[0] != 'landscape_not_allowed' and param.error[0] != 'filetoolarge' and param.error[0] != 'in_use' and param.error[0] != 'notfound'}" 
              style="padding: 12px 16px; background-color: #f8d7da; color: #721c24; border-left: 4px solid #f5c6cb; margin-bottom: 20px; border-radius: 4px;">
           <strong style="display: block; margin-bottom: 4px;">Gagal Menyimpan Data!</strong>
-          <span th:text="'Terjadi kesalahan: ' + ${param.error}"></span>
+          <span th:text="'Terjadi kesalahan: ' + ${param.error[0]}"></span>
         </div>
         <div th:if="${param.success}" style="padding: 12px 16px; background-color: #d4edda; color: #155724; border-left: 4px solid #c3e6cb; margin-bottom: 20px; border-radius: 4px;">
           Berhasil menambahkan film baru.
@@ -87,10 +108,10 @@
           <article class="card" style="display:flex;flex-direction:column;justify-content:space-between" th:each="film : ${films}">
             <div>
               <!-- Jika ada poster, tampilkan gambar -->
-              <img th:if="${film.posterUrl != null and film.posterUrl != '/img/poster_placeholder.jpg'}" th:src="${film.posterUrl}" class="poster" style="object-fit: cover; width: 100%;" alt="Poster Film">
+              <img th:if="${film.posterUrl != null and film.posterUrl != '/img/poster_placeholder.jpg' and film.posterUrl != '/img/placeholder.jpg'}" th:src="${film.posterUrl}" class="poster" style="object-fit: cover; width: 100%;" alt="Poster Film" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
               
               <!-- Fallback Gradient Jika Kosong -->
-              <div th:unless="${film.posterUrl != null and film.posterUrl != '/img/poster_placeholder.jpg'}" class="poster" style="background:linear-gradient(145deg,#182c48,#8d2e32); display:flex; align-items:center; justify-content:center; text-align:center; padding:10px;">
+              <div th:unless="${film.posterUrl != null and film.posterUrl != '/img/poster_placeholder.jpg' and film.posterUrl != '/img/placeholder.jpg'}" class="poster" style="background:linear-gradient(145deg,#182c48,#8d2e32); display:flex; align-items:center; justify-content:center; text-align:center; padding:10px;">
                 <span th:text="${film.judul}" style="font-weight:bold; font-size:18px;">JUDUL</span>
               </div>
               <div style="margin-top:12px">

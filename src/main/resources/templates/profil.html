@@ -38,8 +38,14 @@
       </div>
 
       <h1>Pengaturan Akun</h1>
-      <p class="muted">Perubahan profil akan tersedia pada pembaruan akun berikutnya.</p>
+      <p class="muted">Perbarui nama lengkap atau kata sandi akun Anda di sini.</p>
       <div th:if="${param.success}" class="badge badge-success" style="display:block; text-align:center; margin-bottom: 16px; padding: 12px;">Profil berhasil diperbarui.</div>
+      <div th:if="${param.error != null and param.error[0] == 'weak_password'}" style="background-color: #ff4d4f; color: white; padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center; font-size: 14px;">
+        Kata sandi baru terlalu pendek. Minimal 8 karakter.
+      </div>
+      <div th:if="${param.error != null and param.error[0] == 'invalid_name'}" style="background-color: #ff4d4f; color: white; padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center; font-size: 14px;">
+        Nama lengkap tidak boleh kosong.
+      </div>
       <form th:action="@{/edit-profil}" method="post">
         <div class="field">
           <label>Nama Lengkap</label>

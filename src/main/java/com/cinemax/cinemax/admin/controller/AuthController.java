@@ -35,7 +35,7 @@ public class AuthController {
             @RequestParam("email") String email,
             @RequestParam("password") String password) {
         
-        if (password == null || password.trim().isEmpty() || password.length() < 6) {
+        if (password == null || password.trim().isEmpty() || password.length() < 8) {
              return "redirect:/register?error=weak_password";
         }
         
@@ -101,19 +101,11 @@ public class AuthController {
 
     @PostMapping("/forgot-password-process")
     public String processForgotPassword(@RequestParam("email") String email) {
-        System.out.println("Mencoba mereset password untuk email: " + email);
         Optional<User> userOptional = userService.findByEmail(email);
         if (userOptional.isPresent()) {
             User user = userOptional.get();
-            if (user.getAuthProvider() == User.AuthProvider.GOOGLE) {
-                return "redirect:/lupa-password?error=google_account";
-            }
-            System.out.println("User ditemukan di DB. Memproses token...");
             PasswordResetToken token = userService.createPasswordResetTokenForUser(user);
             mailService.sendPasswordResetEmail(user.getEmail(), token.getToken());
-            System.out.println("Email reset password berhasil dikirim ke Mailtrap!");
-        } else {
-            System.out.println("Peringatan: Email " + email + " TIDAK DITEMUKAN di dalam database!");
         }
         // Selalu tampilkan pesan sukses walaupun email tidak ditemukan (security best practice)
         return "redirect:/lupa-password?success=true";
@@ -134,12 +126,13 @@ public class AuthController {
             return "redirect:/lupa-password?error=invalid_token";
         }
         
-        if (password == null || password.trim().isEmpty() || password.length() < 6) {
+        if (password == null || password.trim().isEmpty() || password.length() < 8) {
              return "redirect:/reset-password?token=" + token + "&error=weak_password";
         }
         
         User user = userService.getPasswordResetToken(token).getUser();
         userService.updatePassword(user, password);
+        userService.deletePasswordResetToken(token);
         return "redirect:/login?success=password_reset";
     }
 }

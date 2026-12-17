@@ -4,7 +4,7 @@
 </head>
 <body>
     <aside class="sidebar" th:fragment="sidebar(activePage)">
-      <a class="brand" href="/admin/dashboard"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+      <a class="brand" href="/admin/dashboard"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
       <nav>
         <div class="nav-label">Overview</div>
         <a class="nav-item" th:classappend="${activePage == 'dashboard'} ? 'active' : ''" href="/admin/dashboard">📊 Dashboard</a>

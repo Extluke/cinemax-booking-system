@@ -10,11 +10,21 @@
   <main class="content" style="max-width:960px;margin:0 auto">
     <div class="page-head">
       <div>
-        <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+        <a class="brand" href="/admin/dashboard" style="padding:0 0 8px 0"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
         <h1 th:text="${promosi == null ? 'Tambah Banner Promo Baru' : 'Edit Banner Promo'}">Tambah Banner Promo Baru</h1>
         <p class="muted">Unggah poster landscape untuk promosi dan masukkan detail tautannya.</p>
       </div>
       <a class="btn btn-secondary" href="/admin/manajemen-promosi">← Batal & Kembali</a>
+    </div>
+
+    <div th:if="${param.error != null and param.error[0] == 'filetoolarge'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+      <strong>Ukuran Gambar Terlalu Besar!</strong> Maksimal ukuran banner promosi adalah 2MB.
+    </div>
+    <div th:if="${param.error != null and param.error[0] == 'invalidfile'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+      <strong>Format Berkas Ditolak!</strong> Hanya mendukung berkas gambar JPG, PNG, atau WEBP.
+    </div>
+    <div th:if="${param.error != null and param.error[0] == 'invaliddate'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+      <strong>Rentang Tanggal Tidak Valid!</strong> Tanggal berakhir harus sama dengan atau setelah tanggal mulai.
     </div>
 
     <section class="card">
@@ -73,6 +83,12 @@
     function previewPoster(event) {
       const input = event.target;
       if (input.files && input.files[0]) {
+        const file = input.files[0];
+        if (file.size > 2 * 1024 * 1024) {
+          alert('Ukuran gambar terlalu besar! Maksimal 2MB.');
+          input.value = '';
+          return;
+        }
         const reader = new FileReader();
         reader.onload = function(e) {
           document.getElementById('posterPlaceholder').style.display = 'none';
@@ -80,11 +96,11 @@
           preview.src = e.target.result;
           preview.style.display = 'block';
         }
-        reader.readAsDataURL(input.files[0]);
+        reader.readAsDataURL(file);
       }
     }
     
-    // Prevent submitting if no file is selected on new promo
+    // Prevent submitting if no file is selected on new promo, or date range invalid
     const form = document.getElementById('promoForm');
     form.addEventListener('submit', function(e) {
       const isNew = document.querySelector('input[name="id"]') === null;
@@ -92,6 +108,18 @@
       if (isNew && fileInput.files.length === 0) {
         e.preventDefault();
         alert('Harap unggah gambar banner promosi terlebih dahulu!');
+        return;
+      }
+      if (fileInput.files.length > 0 && fileInput.files[0].size > 2 * 1024 * 1024) {
+        e.preventDefault();
+        alert('Ukuran gambar banner promosi maksimal 2MB!');
+        return;
+      }
+      const mulai = document.getElementById('tanggal-mulai').value;
+      const akhir = document.getElementById('tanggal-akhir').value;
+      if (mulai && akhir && akhir < mulai) {
+        e.preventDefault();
+        alert('Tanggal berakhir penayangan harus sama dengan atau setelah tanggal mulai!');
       }
     });
   </script>

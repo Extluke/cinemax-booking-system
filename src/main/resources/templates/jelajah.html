@@ -56,7 +56,7 @@
     <div class="poster-grid" id="film-catalogue" th:if="${!#lists.isEmpty(films)}">
       <article class="card" data-movie th:attr="data-title=${film.judul},data-genres=${#strings.listJoin(film.genres.![nama], ',')}" th:each="film : ${films}">
         <a class="movie-poster-link" th:aria-label="${'Lihat detail ' + film.judul}" th:href="@{/film/{filmId}(filmId=${film.id})}">
-          <img alt="Poster film" class="poster poster-image" th:if="${!#strings.isEmpty(film.posterUrl)}" th:src="${film.posterUrl}">
+          <img alt="Poster film" class="poster poster-image" th:if="${!#strings.isEmpty(film.posterUrl)}" th:src="${film.posterUrl}" onerror="this.onerror=null;this.src='/img/placeholder.jpg';">
           <div class="poster" th:if="${#strings.isEmpty(film.posterUrl)}" th:text="${film.judul}">Poster Film</div>
         </a>
         <div class="movie-details">

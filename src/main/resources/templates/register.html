@@ -9,16 +9,16 @@
 <body class="auth">
   <section class="auth-card" role="region" aria-label="Form Daftar Akun">
     <div style="text-align:center;margin-bottom:12px">
-      <a class="brand" href="/"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : CINEPLEX}">CINEPLEX</span></a>
+      <a class="brand" href="/"><span th:text="${appConfig != null ? #strings.toUpperCase(appConfig.namaBioskop) : 'CINEPLEX'}">CINEPLEX</span></a>
       <h1>Buat Akun Baru</h1>
       <p class="muted">Dapatkan promo eksklusif dan kemudahan booking tiket.</p>
     </div>
 
     <!-- Notifikasi Error Register -->
-    <div th:if="${param.error == 'email_exists'}" style="background-color: #ff4d4f; color: white; padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center; font-size: 14px;">
+    <div th:if="${param.error != null and param.error[0] == 'email_exists'}" style="background-color: #ff4d4f; color: white; padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center; font-size: 14px;">
       Gagal mendaftar. Email tersebut sudah terdaftar sebelumnya.
     </div>
-    <div th:if="${param.error == 'weak_password'}" style="background-color: #ff4d4f; color: white; padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center; font-size: 14px;">
+    <div th:if="${param.error != null and param.error[0] == 'weak_password'}" style="background-color: #ff4d4f; color: white; padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center; font-size: 14px;">
       Password terlalu lemah. Minimal 8 karakter.
     </div>
 

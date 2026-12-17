@@ -32,6 +32,9 @@
         <div th:if="${param.error != null and param.error[0] == 'in_use'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
           <strong>Gagal Dihapus!</strong> Studio tidak dapat diarsipkan karena masih digunakan oleh satu atau lebih jadwal tayang yang aktif.
         </div>
+        <div th:if="${param.error != null and param.error[0] == 'notfound'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+          <strong>Tidak Ditemukan!</strong> Data studio tidak ditemukan atau sudah diarsipkan.
+        </div>
 
         <form class="filters" method="get" action="/admin/manajemen-ruangan" style="display:flex; gap:12px; margin-bottom:20px;">
           <input class="input" type="search" name="search" th:value="${currentSearch}" placeholder="Cari nama studio...">

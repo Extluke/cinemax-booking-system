@@ -27,7 +27,16 @@
         </div>
 
         <div th:if="${param.error != null and param.error[0] == 'exists'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
-          <strong>Gagal!</strong> Email yang Anda masukkan sudah digunakan oleh staf lain.
+          <strong>Gagal!</strong> Email yang Anda masukkan sudah digunakan oleh akun lain.
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'weak_password'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+          <strong>Gagal!</strong> Password staf baru minimal harus terdiri dari 8 karakter.
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'invalid'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+          <strong>Gagal!</strong> Nama lengkap dan email wajib diisi.
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'cannot_delete'}" style="background-color: rgba(220, 53, 69, 0.1); border: 1px solid #dc3545; color: #dc3545; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
+          <strong>Gagal Menghapus!</strong> Akun staf sedang digunakan dalam riwayat sistem atau merupakan akun Anda sendiri.
         </div>
         <div th:if="${param.success}" style="background-color: rgba(40, 167, 69, 0.1); border: 1px solid #28a745; color: #28a745; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
           <strong>Berhasil!</strong> Staf baru berhasil ditambahkan.
@@ -86,7 +95,7 @@
         </div>
         <div>
           <label class="label">Password Sementara</label>
-          <input class="input" type="text" th:field="*{password}" required placeholder="staf123">
+          <input class="input" type="password" th:field="*{password}" minlength="8" required placeholder="Minimal 8 karakter">
         </div>
         <div>
           <label class="label">Peran</label>

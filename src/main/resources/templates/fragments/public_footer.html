@@ -8,8 +8,8 @@
   </p>
 
   <address class="public-footer__address" th:if="${!#strings.isEmpty(appConfig.alamatBioskop)}">
-    <a th:if="${!#strings.isEmpty(appConfig.gmapsEmbedUrl)}" th:href="${appConfig.gmapsEmbedUrl}" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;" th:text="${appConfig.alamatBioskop}">Jl. Sudirman No. 123, Jakarta</a>
-    <span th:if="${#strings.isEmpty(appConfig.gmapsEmbedUrl)}" th:text="${appConfig.alamatBioskop}">Jl. Sudirman No. 123, Jakarta</span>
+    <a th:if="${!#strings.isEmpty(appConfig.safeGmapsLinkUrl)}" th:href="${appConfig.safeGmapsLinkUrl}" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;" th:text="${appConfig.alamatBioskop}">Jl. Sudirman No. 123, Jakarta</a>
+    <span th:if="${#strings.isEmpty(appConfig.safeGmapsLinkUrl)}" th:text="${appConfig.alamatBioskop}">Jl. Sudirman No. 123, Jakarta</span>
   </address>
 
   <p th:if="${!#strings.isEmpty(appConfig.kontakCs)}">
